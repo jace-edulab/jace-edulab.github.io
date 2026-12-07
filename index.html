@@ -628,7 +628,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.12.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.12.1";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -2244,7 +2244,7 @@ function adminView() {
   return statsPanel() + (nst === "default" ? `<div class="notibar"><span>가입 신청이 오면 바로 알려 드려요. 홈페이지 탭을 열어 두고 다른 창을 보고 있을 때도 알림을 받으려면 알림을 켜 주세요.</span><button class="btn mini ok" onclick="askNotify()">알림 켜기</button></div>` : "") + `<div class="panel"><h3>회원 관리</h3>
    <div class="adm-top"><span class="cnt2">회원 <b>${ok}</b>명 · 대기 ${n("대기")}명 · 보류 ${n("보류")}명${ok < 10 ? ` · 연구회 기준 10명까지 <b>${10 - ok}</b>명` : ""}</span><span class="sp"></span><button class="btn mini ok" onclick="copyList()">명단 복사 (승인 회원)</button></div>
    ${rows.length ? `<div class="tbl-wrap"><table class="adm"><tr><th>상태</th><th>역할</th><th>이름</th><th>소속</th><th>학교급</th><th>직위</th><th>교과·분야</th><th>휴대전화</th><th>다른 공동체</th><th>신청일</th><th></th></tr>
-   ${rows.map(r => `<tr><td>${statusPill(r.status, r)}</td><td>${roleCell(r)}</td><td>${esc(r.name)}</td><td>${esc(r.school)}${isJB(r) ? "" : ` <span class="pill sm" style="background:#fff1e6;color:#b5651d">${esc(sidoShort(r.sido))}</span>`}</td><td>${esc(r.level)}</td><td>${esc(r.pos)}</td><td>${esc(r.subject)}</td><td>${esc(r.phone)}</td><td${r.others === "2개 이상" ? ' class="warn" title="JACE까지 3개를 넘는지 확인"' : ""}>${esc(r.others)}</td><td>${esc(new Date(r.t).toLocaleDateString("ko-KR"))}</td><td>${btns(r)}</td></tr>`).join("")}</table></div>` : '<p style="color:var(--sub)">아직 가입 신청이 없습니다.</p>'}
+   ${rows.map(r => `<tr><td>${statusPill(r.status, r)}</td><td>${roleCell(r)}</td><td>${esc(r.name)}</td><td>${esc(r.school)}${isJB(r) ? "" : ` <span class="pill sm" style="background:#fff1e6;color:#b5651d;white-space:nowrap">${esc(sidoShort(r.sido))}</span>`}</td><td>${esc(r.level)}</td><td>${esc(r.pos)}</td><td>${esc(r.subject)}</td><td>${esc(r.phone)}</td><td${r.others === "2개 이상" ? ' class="warn" title="JACE까지 3개를 넘는지 확인"' : ""}>${esc(r.others)}</td><td>${esc(new Date(r.t).toLocaleDateString("ko-KR"))}</td><td>${btns(r)}</td></tr>`).join("")}</table></div>` : '<p style="color:var(--sub)">아직 가입 신청이 없습니다.</p>'}
    <div class="sheetnote">승인된 회원의 역할을 부회장, 총무, 임원으로 바꾸면 그 선생님도 운영진 관리를 할 수 있습니다. 명단 복사는 교육청 제출용이라 전북 소속의 승인된 회원만 "순, 역할, 소속, 직위, 성명, 교과" 순서로 복사합니다.${AD && AD.sheetUrl ? ` 자료·일정 기록은 <a href="${esc(AD.sheetUrl)}" target="_blank" rel="noopener">관리 시트</a>에서 볼 수 있어요.` : ""}</div></div>
    ${subjPanel()}
    <div class="panel"><h3>내려받기 기록 (최근 30건)</h3>${AD && AD.log.length ? `<table class="rt"><tr><th>일시</th><th>선생님</th><th>자료</th></tr>${AD.log.map(l => `<tr><td>${esc(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.t)}</td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 기록이 없습니다.</p>'}</div>
@@ -2290,7 +2290,8 @@ async function setRole(uid, role) {
 }
 /* 교육청 명단은 전북 소속만: 시·도를 모르는 예전 회원은 전북으로 봄 */
 const isJB = r => !r.sido || /전북|전라북/.test(r.sido);
-const sidoShort = v => String(v || "").replace(/특별자치도|특별자치시|광역시|특별시/, "").replace(/^(충청|전라|경상)(.)도$/, (m, a, b) => a[0] + b).replace(/도$/, "");
+const sidoShort = v => { const m = String(v || "").match(/\(([^)]+)\)\s*$/); return m ? m[1] : sidoShort0(v); };
+const sidoShort0 = v => String(v || "").replace(/특별자치도|특별자치시|광역시|특별시/, "").replace(/^(충청|전라|경상)(.)도$/, (m, a, b) => a[0] + b).replace(/도$/, "");
 function copyList() {
   const ok = rowsSorted().filter(r => r.status === "승인"), rows = ok.filter(isJB), out = ok.length - rows.length;
   const tsv = ["순\t역할\t소속\t직위\t성명\t교과"].concat(rows.map((r, i) => [i + 1, roleOf(r), r.school, r.pos, r.name, r.subject].join("\t"))).join("\n");
