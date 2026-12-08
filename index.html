@@ -593,6 +593,12 @@ a.btn{text-decoration:none}
 .mz-box{border:1.5px solid var(--line);border-radius:6px;padding:16px 18px}.mz-box.warm{background:#FFF3EA;border-color:#FFF3EA}
 .mz-box h2{margin:0;font-size:15px;font-weight:900;color:var(--navy)}.mz-box ul{list-style:none;margin:8px 0 0;padding:0}.mz-box li{border-top:1px solid #EEF0F4}
 .mz-box p{margin:6px 0 0;font-size:14px;color:#475467}
+.mz-box.sign{border-color:#F26B1D;background:#fff}.mz-box.sign.done{border-color:var(--line)}
+.sgpad{display:block;width:100%;height:160px;border:1.5px dashed #98A2B3;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair}
+.sgtxt{font-size:13.5px;line-height:1.6;background:#F7F8FA;border-radius:8px;padding:10px 12px;margin:8px 0}.sgtxt p{margin:2px 0}
+.sgwho{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:6px 0}.sgwho b{color:var(--navy)}
+.sgradio{display:flex;gap:18px;margin:8px 0;font-size:15px}.sgradio label{display:flex;gap:6px;align-items:center}
+.sgimg{height:34px;vertical-align:middle}
 .mz-lnk{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 0;font:inherit;color:var(--text);cursor:pointer;min-height:44px}.mz-lnk b{display:block;font-size:14px}.mz-lnk span{font-size:12px;color:var(--sub)}.mz-lnk:hover b{text-decoration:underline}
 .mz-lnk.strong{font-weight:700;color:var(--navy);font-size:14px;padding:8px 0 0}
 .mz-bar{margin-top:10px;height:10px;border-radius:999px;background:#fff;overflow:hidden}.mz-bar i{display:block;height:100%;background:var(--green)}
@@ -628,7 +634,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.12.1";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.13.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -700,7 +706,7 @@ async function login() {
     if (e.code !== "auth/popup-closed-by-user") toast("로그인하지 못했어요: " + (e.message || e.code));
   }
 }
-async function logout() { chatStop(); clearCache(); await AUTH.signOut(); ME = null; MD = null; AD = null; if (["mine", "admin"].includes(view)) go("about"); render(); }
+async function logout() { MYSIGN = undefined; chatStop(); clearCache(); await AUTH.signOut(); ME = null; MD = null; AD = null; if (["mine", "admin"].includes(view)) go("about"); render(); }
 
 /* ===== 서버 호출 ===== */
 const apiReady = () => API_URL && !API_URL.startsWith("__");
@@ -743,6 +749,7 @@ async function loadAdmin() {
     try { USEDALL = (await firebase.database().ref("used").get()).val() || {}; } catch (e) { USEDALL = {}; }
     if (!REV.length) { try { const o = (await firebase.database().ref("reviews").get()).val() || {}; REVA = Object.keys(o).map(k => Object.assign({ id: k }, o[k])); } catch (e) {} }
     await loadIdeas();
+    try { SIGNS = (await rtRef("sign").get()).val() || {}; } catch (e) { SIGNS = {}; }
   }
   if (apiReady()) { try { AD = await api("adminData"); } catch (e) { AD = { log: [], sheetUrl: "" }; } } else AD = { log: [], sheetUrl: "" };
 }
@@ -780,7 +787,7 @@ async function refreshMe() {
 AUTH.onAuthStateChanged(async user => {
   if (DEMO) { authReady = true; ME = null; render(); return; }
   authReady = true;
-  if (!user) { chatStop(); liveStop(); ME = null; MD = null; MINE = null; ALL = null; render(); loadSeen().then(navBadges); return; }
+  if (!user) { MYSIGN = undefined; chatStop(); liveStop(); ME = null; MD = null; MINE = null; ALL = null; render(); loadSeen().then(navBadges); return; }
   const c = readCache(user.uid);
   if (c && c.ME) { ME = c.ME; MD = c.MD; render(); }
   try {
@@ -1786,7 +1793,7 @@ function memSide() {
   if (e) { const d = new Date(e.d + "T00:00:00"), wd = "일월화수목금토"[d.getDay()];
     ev = `<div class="mz-ev"><p class="mz-k">다가오는 모임</p><div class="mz-evr"><div class="mz-cal"><span>${d.getMonth() + 1}월</span><b>${d.getDate()}</b></div><div><p class="mz-evt">${esc(e.t)}</p><p class="mz-evs">${wd}요일${e.tm ? " " + esc(e.tm) : ""}${e.p ? " · " + esc(e.p) : ""}</p></div></div>
      <div class="mz-evb"><button class="btn ${e.me ? "" : "primary"}" onclick='toggleAtt(${JSON.stringify(e.id)})'>${e.me ? "참석 취소" : "참석하기"}</button><span>${e.att.length}명 참석 예정</span></div></div>`; }
-  return `<aside class="mz-mside">${ev}
+  return `<aside class="mz-mside">${signBox()}${ev}
    <div class="mz-box"><h2>새 공지</h2>${ns.length ? `<ul>${ns.map(n => `<li><button class="mz-lnk" onclick="pickTab('notice')"><b>${esc(n.t)}</b><span>${esc(n.by)} · ${esc((n.dt || "").slice(5).replace("-", ". "))}.</span></button></li>`).join("")}</ul>` : `<p class="mz-evn">새 공지가 없어요</p>`}</div>
    <div class="mz-box warm"><h2>산출물 책자</h2><p>원고를 낸 자료 ${sub}개 / ${all}개</p><div class="mz-bar" role="img" aria-label="자료 ${all}개 중 ${sub}개 원고 제출"><i style="width:${all ? Math.round(sub / all * 100) : 0}%"></i></div><button class="mz-lnk strong" onclick="pickTab('book')">원고 올리러 가기</button></div></aside>`;
 }
@@ -2246,6 +2253,7 @@ function adminView() {
    ${rows.length ? `<div class="tbl-wrap"><table class="adm"><tr><th>상태</th><th>역할</th><th>이름</th><th>소속</th><th>학교급</th><th>직위</th><th>교과·분야</th><th>휴대전화</th><th>다른 공동체</th><th>신청일</th><th></th></tr>
    ${rows.map(r => `<tr><td>${statusPill(r.status, r)}</td><td>${roleCell(r)}</td><td>${esc(r.name)}</td><td>${esc(r.school)}${isJB(r) ? "" : ` <span class="pill sm" style="background:#fff1e6;color:#b5651d;white-space:nowrap">${esc(sidoShort(r.sido))}</span>`}</td><td>${esc(r.level)}</td><td>${esc(r.pos)}</td><td>${esc(r.subject)}</td><td>${esc(r.phone)}</td><td${r.others === "2개 이상" ? ' class="warn" title="JACE까지 3개를 넘는지 확인"' : ""}>${esc(r.others)}</td><td>${esc(new Date(r.t).toLocaleDateString("ko-KR"))}</td><td>${btns(r)}</td></tr>`).join("")}</table></div>` : '<p style="color:var(--sub)">아직 가입 신청이 없습니다.</p>'}
    <div class="sheetnote">승인된 회원의 역할을 부회장, 총무, 임원으로 바꾸면 그 선생님도 운영진 관리를 할 수 있습니다. 명단 복사는 교육청 제출용이라 전북 소속의 승인된 회원만 "순, 역할, 소속, 직위, 성명, 교과" 순서로 복사합니다.${AD && AD.sheetUrl ? ` 자료·일정 기록은 <a href="${esc(AD.sheetUrl)}" target="_blank" rel="noopener">관리 시트</a>에서 볼 수 있어요.` : ""}</div></div>
+   ${signPanel()}
    ${subjPanel()}
    <div class="panel"><h3>내려받기 기록 (최근 30건)</h3>${AD && AD.log.length ? `<table class="rt"><tr><th>일시</th><th>선생님</th><th>자료</th></tr>${AD.log.map(l => `<tr><td>${esc(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.t)}</td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 기록이 없습니다.</p>'}</div>
    <div class="panel"><h3>자료 관리</h3><p style="margin:0;font-size:14px;color:var(--sub)">운영진은 모든 자료를 고치거나, 내려받기 범위를 바꾸거나, 목록에서 내릴 수 있어요. 분류 목록(학교급·교과·자료 종류)과 책자 제목은 관리 시트 "설정" 탭에서 고칩니다.</p>
@@ -2296,6 +2304,91 @@ function copyList() {
   const ok = rowsSorted().filter(r => r.status === "승인"), rows = ok.filter(isJB), out = ok.length - rows.length;
   const tsv = ["순\t역할\t소속\t직위\t성명\t교과"].concat(rows.map((r, i) => [i + 1, roleOf(r), r.school, r.pos, r.name, r.subject].join("\t"))).join("\n");
   copyText(tsv, "전북 승인 회원 " + rows.length + "명을 복사했습니다." + (out ? " (다른 시·도 회원 " + out + "명은 뺐어요)" : "") + " 한글이나 엑셀 표에 붙여 넣으세요");
+}
+
+/* ===== 개인정보 동의서(서식 4) 화면 서명 ===== */
+let MYSIGN, SIGNS = {}, SGDRAW = false;
+const SIGN_TEXT = `<p>○ 수집·이용 목적: 연구활동비 지원, 활동 안내, 사진 자료 제공 등</p><p>○ 수집 항목: 소속, 성명, 휴대전화번호, 통장계좌 정보, 사진 자료 제공</p><p>○ 보유 및 이용 기간: 교육학습공동체 자료 보존 명시 기간까지</p><p>○ 동의를 거부할 권리가 있으며 거부 시 연구활동비 지원이 제한될 수 있음.</p><p>※ 수집한 개인정보는 정보주체의 동의 없이 수집한 목적 외로 사용하거나 제3자에게 제공되지 않으며 보유 및 이용 기간 만료 이후에는 파기합니다.</p>`;
+async function loadMySign() {
+  if (DEMO || !rtOK() || !MINE || !AUTH.currentUser) { MYSIGN = null; return; }
+  try { MYSIGN = (await rtRef("sign/" + AUTH.currentUser.uid).get()).val() || null; } catch (e) { MYSIGN = null; }
+}
+function signBox() {
+  if (!MINE || !ME || !ME.member || DEMO) return "";
+  if (MYSIGN === undefined) { MYSIGN = null; loadMySign().then(() => { if (view === "members") render(); }); return ""; }
+  if (MYSIGN) return `<div class="mz-box sign done"><h2>개인정보 동의서</h2><p>${MYSIGN.ok ? "동의함" : "동의하지 않음"}으로 서명했어요 (${esc(new Date(MYSIGN.t).toLocaleDateString("ko-KR"))})</p><button class="mz-lnk" onclick="openSign()">다시 서명하기</button></div>`;
+  return `<div class="mz-box sign"><h2>개인정보 동의서 서명</h2><p>교육학습공동체 신청 서류(서식 4)에 들어갈 서명이에요. 화면에 한 번만 서명해 주세요.</p><button class="mz-lnk strong" onclick="openSign()">서명하러 가기</button></div>`;
+}
+function openSign() {
+  const m = MINE || {};
+  openM(`<h2>개인정보 수집·이용·제공 동의서</h2><p style="margin:0;color:var(--sub);font-size:14px">교육학습공동체 신청 서류 서식 4 · 회장이 모아 스캔본 대신 제출합니다</p>
+   <div class="sgtxt">${SIGN_TEXT}</div>
+   <div class="sgwho"><span>소속 <b>${esc(m.school)}</b></span><span>직위 <b>${esc(m.pos)}</b></span><span>성명 <b>${esc(m.name)}</b></span></div>
+   <div class="sgradio" role="radiogroup" aria-label="동의 여부"><label><input type="radio" name="sgok" value="1" checked> 동의함</label><label><input type="radio" name="sgok" value="0"> 동의하지 않음</label></div>
+   <label style="font-size:14px;font-weight:700">아래 칸에 손가락이나 마우스로 서명해 주세요</label>
+   <canvas id="sgpad" class="sgpad" width="600" height="200" aria-label="서명 칸"></canvas>
+   <div class="err" id="sgerr" role="alert"></div>
+   <div class="mfoot"><button class="btn" onclick="sgClear()">다시 쓰기</button><span class="sp"></span><button class="btn" onclick="closeM()">취소</button><button class="btn primary" id="sgsend" onclick="sendSign()">서명 저장</button></div>`);
+  sgInit();
+}
+function sgInit() {
+  const c = $("#sgpad"); if (!c) return; const g = c.getContext("2d"); SGDRAW = false;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.lineWidth = 4; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#111";
+  let on = false;
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = e => { on = true; try { c.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); g.lineTo(x + .1, y + .1); g.stroke(); SGDRAW = true; e.preventDefault(); };
+  c.onpointermove = e => { if (!on) return; const [x, y] = pt(e); g.lineTo(x, y); g.stroke(); e.preventDefault(); };
+  c.onpointerup = c.onpointercancel = () => { on = false; };
+}
+function sgClear() { sgInit(); }
+function sgImage() {
+  const c = $("#sgpad"), g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { if (d[(y * c.width + x) * 4] < 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return "";
+  const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(c.width - 1, x1 + pad); y1 = Math.min(c.height - 1, y1 + pad);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, sc = Math.min(1, 90 / h, 260 / w), o = document.createElement("canvas");
+  o.width = Math.max(1, Math.round(w * sc)); o.height = Math.max(1, Math.round(h * sc));
+  const og = o.getContext("2d"); og.fillStyle = "#fff"; og.fillRect(0, 0, o.width, o.height); og.drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height);
+  return o.toDataURL("image/png");
+}
+async function sendSign() {
+  const err = t => { $("#sgerr").textContent = t; };
+  const img = SGDRAW ? sgImage() : "";
+  if (!img) return err("서명 칸에 서명해 주세요.");
+  const m = MINE || {}, rec = { ok: document.querySelector('input[name="sgok"]:checked').value === "1", img, n: m.name || "", sc: m.school || "", t: Date.now() };
+  const btn = $("#sgsend"); btn.disabled = true;
+  try { await rtRef("sign/" + AUTH.currentUser.uid).set(rec); MYSIGN = rec; closeM(); render(); toast("서명을 저장했습니다. 고맙습니다"); }
+  catch (e) { btn.disabled = false; err("저장하지 못했어요. 잠시 뒤 다시 해 주세요."); }
+}
+/* 운영진: 서명 모아 서식 4 만들기 (전북 승인 회원만, 명단 복사와 같은 순서) */
+const signRows = () => rowsSorted().filter(r => r.status === "승인" && isJB(r));
+function signPanel() {
+  if (!rtOK()) return "";
+  const rows = signRows(), done = rows.filter(r => SIGNS[r.uid]), left = rows.filter(r => !SIGNS[r.uid]);
+  return `<div class="panel"><h3>개인정보 동의서 (서식 4)</h3><div class="adm-top"><span class="cnt2">서명 <b>${done.length}</b>명 / 전북 승인 회원 ${rows.length}명</span><span class="sp"></span><button class="btn mini ok" onclick="openSignSheet()">동의서 만들기 (인쇄·PDF)</button></div>
+   ${left.length ? `<p style="margin:6px 0 0;font-size:14px;color:var(--sub)">아직 서명하지 않은 선생님: ${left.map(r => esc(r.name)).join(", ")}</p>` : `<p style="margin:6px 0 0;font-size:14px;color:var(--sub)">모든 회원이 서명했어요.</p>`}
+   <div class="sheetnote">회원이 회원 공간 오른쪽 칸에서 화면에 서명하면 여기에 모입니다. "동의서 만들기"를 누르면 서식 4 표에 서명이 들어간 쪽이 열리고, 인쇄 창에서 "PDF로 저장"을 고르면 스캔본 대신 낼 수 있어요.</div></div>`;
+}
+function signSheetHTML() {
+  const rows = signRows(), d = TODAY.split("-");
+  const tr = rows.map((r, i) => { const g = SIGNS[r.uid]; return `<tr><td>${i + 1}</td><td>${esc(r.school)}</td><td>${esc(r.pos)}</td><td>${esc(r.name)}</td><td>${g && g.ok ? "☑" : "☐"}</td><td>${g && !g.ok ? "☑" : "☐"}</td><td class="s">${g && g.img ? `<img src="${g.img}" alt="${esc(r.name)} 서명">` : ""}</td></tr>`; }).join("");
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>개인정보 수집·이용·제공 동의서</title><style>
+@page{size:A4;margin:18mm 16mm}body{font-family:"Batang","HY신명조","Noto Serif KR",serif;color:#000;font-size:11pt;line-height:1.5}
+h1{text-align:center;font-size:17pt;margin:0 0 12px}ul{list-style:none;padding:0;margin:0 0 12px}li{margin:2px 0}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;text-align:center;padding:3px 4px;height:30px;font-size:10.5pt}th{background:#eee}
+td.s{width:22%;padding:1px}td.s img{max-height:28px;max-width:100%;vertical-align:middle}.dt{text-align:center;margin:16px 0 10px;font-size:12pt}.nt{font-size:10pt;margin:2px 0}
+</style></head><body><h1>개인정보 수집·이용·제공 동의서</h1>
+<ul><li>○ 수집·이용 목적: 연구활동비 지원, 활동 안내, 사진 자료 제공 등</li><li>○ 수집 항목: 소속, 성명, 휴대전화번호, 통장계좌 정보, 사진 자료 제공</li><li>○ 보유 및 이용 기간: 교육학습공동체 자료 보존 명시 기간까지</li><li>○ 동의를 거부할 권리가 있으며 거부 시 연구활동비 지원이 제한될 수 있음.</li></ul>
+<table><tr><th rowspan="2">순</th><th rowspan="2">소속</th><th rowspan="2">직위</th><th rowspan="2">성 명</th><th colspan="2">동의 여부</th><th rowspan="2">서명</th></tr><tr><th>동의함</th><th>동의하지 않음</th></tr>${tr}</table>
+<p class="dt">${d[0]}.  ${+d[1]}.  ${+d[2]}.</p>
+<p class="nt">※ 수집한 개인정보는 정보주체의 동의 없이 수집한 목적 외로 사용하거나 제3자에게 제공되지 않으며 보유 및 이용 기간 만료 이후에는 파기합니다.</p></body></html>`;
+}
+function openSignSheet() {
+  const w = window.open("", "_blank");
+  if (!w) return toast("새 창이 막혔어요. 팝업 차단을 풀고 다시 눌러 주세요");
+  w.document.open(); w.document.write(signSheetHTML()); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
 }
 
 /* ===== 연수 후기 ===== */

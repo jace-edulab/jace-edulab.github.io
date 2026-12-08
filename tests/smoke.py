@@ -49,7 +49,7 @@ RT0 = {"usedSc": {"p3": {"u1": "해초", "u2": "달초", "u3": "해초"}},
        "ideas": {"i1": {"uid": "zz", "n": "손님교사", "x": "모둠 차례 타이머가 있으면 좋겠어요", "g": "초등학교", "a": "체육", "t": 1790000000000},
                  "i2": {"uid": "zz", "n": "손님교사", "x": "완성된 도구 아이디어 예시", "t": 1780000000000, "claim": {"uid": "m1", "n": "가교사", "t": 1}, "done": {"id": "p3", "t": 2}}},
        "ideaLikes": {"i1": {"zz": True}}}
-DB0 = {**RT0, "members": {
+DB0 = {**RT0, "sign": {"m1": {"ok": True, "img": "data:image/png;base64,iVBORw0KGgo=", "n": "가교사", "sc": "달빛중학교", "t": 1790000000000}}, "members": {
   "m1": {"name": "가교사", "school": "달빛중학교", "level": "중학교", "pos": "교사", "subject": "체육", "phone": "010-1111-2222", "others": "없음", "status": "승인", "role": "회원", "email": "m1@x.kr", "t": 1},
   "w1": {"name": "나교사", "school": "별초등학교", "level": "초등학교", "pos": "교감", "subject": "초등교과전반", "phone": "010-3333-4444", "others": "2개 이상", "status": "대기", "email": "w1@x.kr", "t": 2},
   "jn": {"name": "남도교사", "school": "남도중학교", "level": "중학교", "pos": "교사", "subject": "체육", "phone": "010-7777-8888", "others": "없음", "status": "승인", "role": "회원", "email": "jn@x.kr", "sido": "전라남도", "t": 3},
@@ -209,7 +209,7 @@ async def join_flow(b, width):
 
 async def member(b, width):
     tag = "휴대폰" if width < 500 else "PC"
-    db = json.loads(json.dumps(DB0))
+    db = json.loads(json.dumps(DB0)); db.pop("sign", None)
     pg, errs = await newpage(b, width, {"uid": "m1", "email": "m1@x.kr"}, db=db)
     check(f"{tag} 회원: 머리말 이름·역할", "가교사 선생님" in await pg.inner_text("#hright") and "자료 올리기" in await pg.inner_text("#hright"))
     check(f"{tag} 회원: 대화용 people 기록", await pg.evaluate("JSON.stringify(window.__DB.people && window.__DB.people.m1)") == json.dumps({"n": "가교사", "sc": "달빛중학교", "admin": False, "book": True}, separators=(",", ":"), ensure_ascii=False))
@@ -246,7 +246,19 @@ async def member(b, width):
     nw = await pg.evaluate("Object.values(window.__DB.ideas).filter(d => d && d.uid === 'm1')")
     check(f"{tag} 아이디어: 남기기", len(nw) == 1 and nw[0]["n"] == "가교사" and await pg.locator(".idea").count() == 3, str(nw))
     await pg.evaluate("closeM();go('members');msub='book';render()"); await pg.wait_for_timeout(150)
-    check(f"{tag} 회원 공간: 오른쪽 칸(모임·공지·책자)", await pg.locator(".mz-mside .mz-ev").count() == 1 and await pg.locator(".mz-mside .mz-box").count() == 2)
+    check(f"{tag} 회원 공간: 오른쪽 칸(모임·공지·책자)", await pg.locator(".mz-mside .mz-ev").count() == 1 and await pg.locator(".mz-mside .mz-box:not(.sign)").count() == 2)
+    check(f"{tag} 동의서: 서명 안내 칸", await pg.locator(".mz-mside .mz-box.sign:not(.done)").count() == 1)
+    await pg.locator(".mz-box.sign").get_by_role("button", name="서명하러 가기").click(); await pg.wait_for_timeout(150)
+    check(f"{tag} 동의서 창: 소속·성명", "달빛중학교" in await pg.inner_text(".sgwho") and "가교사" in await pg.inner_text(".sgwho"))
+    await pg.get_by_role("button", name="서명 저장").click(); await pg.wait_for_timeout(100)
+    check(f"{tag} 동의서: 빈 서명은 막힘", "서명해 주세요" in await pg.inner_text("#sgerr"))
+    bb = await pg.locator("#sgpad").bounding_box()
+    await pg.mouse.move(bb["x"] + 30, bb["y"] + 40); await pg.mouse.down()
+    for i in range(1, 12): await pg.mouse.move(bb["x"] + 30 + i * 18, bb["y"] + 40 + (i % 3) * 25)
+    await pg.mouse.up(); await pg.get_by_role("button", name="서명 저장").click(); await pg.wait_for_timeout(300)
+    sg = await pg.evaluate("window.__DB.sign && window.__DB.sign.m1")
+    check(f"{tag} 동의서: 서명 저장", sg and sg["ok"] is True and sg["img"].startswith("data:image/png") and sg["n"] == "가교사" and len(sg["img"]) < 60000, str(sg)[:120])
+    check(f"{tag} 동의서: 서명 완료 표시", await pg.locator(".mz-box.sign.done").count() == 1)
     check(f"{tag} 책자 탭 원고 양식", await pg.locator(".msguide a[href$='ms-template.hwpx']").count() == 1)
     await pg.evaluate("closeM();localStorage.removeItem('jace_recruit_hide');window.__NORECRUIT=false;recruitCheck()"); await pg.wait_for_timeout(100)
     check(f"{tag} 회원에게는 모집 팝업 없음", await pg.locator("#ov.show").count() == 0)
@@ -292,6 +304,11 @@ async def rep_admin(b, width):
     check(f"{tag} 운영진 화면에도 사용 안내 단추", await pg.locator("nav .hlp-btn").is_visible())
     check(f"{tag} 운영진: 명단 4줄(다른 시·도 표시 포함)", await pg.locator("table.adm tr").count() == 5 and "전남" in await pg.locator("table.adm tr", has_text="남도교사").inner_text())
     check(f"{tag} 운영진: 회장 맨 위", "박회장" in await pg.locator("table.adm tr >> nth=1").inner_text())
+    check(f"{tag} 동의서: 서명 현황", "서명 1명 / 전북 승인 회원 2명" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))") and "박회장" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))"))
+    await pg.evaluate("() => { window.__W = { html: '', p: 0 }; window.open = () => ({ document: { open() {}, write(h) { window.__W.html += h; }, close() {} }, focus() {}, print() { window.__W.p++; } }); }")
+    await pg.get_by_role("button", name="동의서 만들기 (인쇄·PDF)").click(); await pg.wait_for_timeout(700)
+    wh = await pg.evaluate("window.__W")
+    check(f"{tag} 동의서 만들기: 서식 4 표와 서명", wh["p"] == 1 and wh["html"].count("<tr><td>") == 2 and wh["html"].count("<img") == 1 and "남도교사" not in wh["html"] and "동의 여부" in wh["html"], wh["html"][:200])
     check(f"{tag} 운영진: 3개 초과 경고", await pg.locator("td.warn").count() == 1)
     check(f"{tag} 운영진: 내려받기 기록", await pg.locator("main", has_text="점퍼스").count() >= 1)
     await pg.locator("table.adm tr", has_text="나교사").get_by_role("button", name="승인").click(); await pg.wait_for_timeout(200)
