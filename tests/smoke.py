@@ -68,10 +68,8 @@ function __set(p,v){{const ks=p.split("/");let o=window.__DB;ks.slice(0,-1).forE
 const __ref=p=>({{get:async()=>({{val:()=>{{const v=__get(p);return v===undefined?null:JSON.parse(JSON.stringify(v))}}}}),set:async v=>__set(p,JSON.parse(JSON.stringify(v))),on(){{}},off(){{}},remove:async()=>{{}},update:async()=>{{}},orderByChild(){{return this}},limitToLast(){{return this}},push:async()=>{{}},onDisconnect(){{return{{update:async()=>{{}},remove:async()=>{{}}}}}}}});
 window.firebase={{initializeApp(){{}},auth:Object.assign(()=>__A,{{Auth:{{Persistence:{{LOCAL:1}}}},GoogleAuthProvider:function(){{}}}}),database:Object.assign(()=>({{ref:__ref}}),{{ServerValue:{{TIMESTAMP:0}}}})}};
 const __R={{upload:{{ok:true,id:"new1"}},addFile:{{ok:true,n:2}},updateItem:{{ok:true}},getFile:{{ok:true,name:"시험.pdf",mime:"application/pdf",b64:"{B64}"}},public:{json.dumps(PUBLIC, ensure_ascii=False)},memberData:{json.dumps(MD, ensure_ascii=False)},adminData:{{ok:true,log:[{{at:"2026-11-19 10:00",n:"가교사",t:"점퍼스"}}],sheetUrl:"#"}}}};
-const __PACK={(ROOT / "files" / "pack" / "list.json").read_text(encoding="utf-8")};
 window.fetch=async(url,opt)=>{{let b={{ok:true}};
  if(String(url).includes("school.invalid")) b={{ok:true,list:[{{code:"S1",name:"햇살초등학교",kind:"초등학교",sido:"전북특별자치도",addr:"전북 가상시 햇살로 1"}},{{code:"S2",name:"햇살중학교",kind:"중학교",sido:"전라남도",addr:"전남 가상군 햇살길 2"}}]}};
- else if(String(url).includes("files/pack/list.json")) b=__PACK;
  else if(String(url).includes("files/pack/")) return new Response(new Blob(["img"],{{type:"image/jpeg"}}),{{status:200}});
  else if(String(url).includes("public")) b=__R.public;
  else if(opt&&opt.body){{const q=JSON.parse(opt.body);window.__CALLS.push(q);b=__R[q.action]||{{ok:true}};}}
@@ -337,21 +335,14 @@ async def rep_admin(b, width):
     await pg.get_by_role("button", name="명단 복사 (승인 회원)").click(); await pg.wait_for_timeout(200)
     clip = await pg.evaluate("navigator.clipboard.readText()")
     check(f"{tag} 운영진: 명단 복사(전북만)", "남도교사" not in clip and clip.splitlines()[0] == "순\t역할\t소속\t직위\t성명\t교과" and clip.splitlines()[1].startswith("1\t회장\t") and len(clip.splitlines()) == 4, clip)
-    await pg.evaluate("() => { window.__CALLS = []; }"); await pg.get_by_role("button", name="준비된 프로그램 한꺼번에 올리기").click(); await pg.wait_for_timeout(300)
-    np = await pg.locator(".pk").count(); nc = await pg.locator(".pk:checked").count()
-    check(f"{tag} 한꺼번에 올리기: 이미 있는 점퍼스는 못 고름", np == 17 and nc == 15 and await pg.locator(".pk:disabled").count() == 1, f"{np} {nc}")
-    await pg.locator(".pk:checked").first.uncheck(); await pg.get_by_role("button", name="고른 것 올리기").click(); await pg.wait_for_timeout(1200)
-    pu = await pg.evaluate("window.__CALLS.filter(c => c.action === 'upload').map(c => ({ t: c.item.t, a: c.item.a, g: c.item.g, link: c.item.link, th: !!c.thumb, s: c.item.scope }))")
-    check(f"{tag} 한꺼번에 올리기: 고른 것만 보냄", len(pu) == 14 and all(x["th"] and x["g"] and x["a"] and "https://" in x["link"] and x["s"] == "공개" for x in pu) and not any("점퍼스" in x["t"] or "체육 매니저" in x["t"] for x in pu), str(pu)[:300])
-    await pg.evaluate("go('admin');render()"); await pg.wait_for_timeout(200)
-    # 올리는 중 응답이 끊겨도(서버에는 저장됨) 다시 올리지 않기
-    await pg.evaluate("""() => { window.__CALLS = []; const f = window.fetch; window.__f = f; let once = false;
-      window.fetch = async (u, o) => { const q = o && o.body ? JSON.parse(o.body) : {}; if (q.action === 'upload') { __R.memberData.items.push({ id: 'z' + __R.memberData.items.length, t: q.item.t, d: '', g: q.item.g, a: q.item.a, ty: q.item.ty, link: q.item.link, by: '박회장', sc: '봄초등학교', dt: '2026-12-22', v: 0, m: false, canEdit: true, own: true }); if (!once) { once = true; window.__CALLS.push(q); throw new Error('Failed to fetch'); } } return f(u, o); }; }""")
-    await pg.get_by_role("button", name="준비된 프로그램 한꺼번에 올리기").click(); await pg.wait_for_timeout(300)
-    await pg.get_by_role("button", name="고른 것 올리기").click(); await pg.wait_for_timeout(1500)
-    pu = await pg.evaluate("window.__CALLS.filter(c => c.action === 'upload').map(c => c.item.t)")
-    check(f"{tag} 한꺼번에 올리기: 응답이 끊겨도 두 번 안 올림", len(pu) == 15 and len(set(pu)) == 15, str(pu))
-    await pg.evaluate("async () => { window.fetch = window.__f; const x = __R.memberData.items.find(i => i.t.startsWith('체험첵')); __R.memberData.items.push(Object.assign({}, x, { id: 'dup1', v: 5 })); await loadMember(); window.__CALLS = []; go('admin'); render(); }"); await pg.wait_for_timeout(200)
+    await pg.evaluate("""async () => { const mk = (id, t, v) => ({ id, t, d: '설명', g: ['공통'], a: ['체육'], ty: '프로그램', link: '열기 | https://example.org/' + t, why: '이유', ver: '', src: '', by: '박회장', sc: '봄초등학교', dt: '2026-12-22', v, m: false, canEdit: true, own: true });
+      __R.memberData.items.push(mk('k1', '체험첵! (현장체험학습·수학여행 업무)', 0), mk('dup1', '체험첵! (현장체험학습·수학여행 업무)', 5), mk('k2', '명당! (자리 정하기 경매)', 0)); await loadMember(); window.__CALLS = []; go('admin'); render(); }"""); await pg.wait_for_timeout(200)
+    check(f"{tag} 한꺼번에 올리기 단추는 없앰", await pg.get_by_role("button", name="준비된 프로그램 한꺼번에 올리기").count() == 0)
+    await pg.get_by_role("button", name="프로그램 썸네일 3개 대표 그림으로 바꾸기").click(); await pg.wait_for_timeout(900)
+    tc = await pg.evaluate("window.__CALLS.filter(c => c.action === 'updateItem')")
+    check(f"{tag} 썸네일만 바꾸고 내용은 그대로", len(tc) == 3 and all(c["thumb"] and c["edit"]["d"] == "설명" and c["edit"]["why"] == "이유" and c["edit"]["link"].startswith("열기 | ") and not c.get("scope") for c in tc), str(tc)[:300])
+    check(f"{tag} 썸네일 바꾸기 단추는 끝나면 사라짐", await pg.get_by_role("button", name="대표 그림으로 바꾸기").count() == 0)
+    await pg.evaluate("window.__CALLS = []")
     await pg.get_by_role("button", name="중복 자료 1개 정리").click(); await pg.wait_for_timeout(500)
     dc = await pg.evaluate("window.__CALLS.filter(c => c.action === 'updateItem')")
     check(f"{tag} 중복 정리: 하나만 남기고 내림", len(dc) == 1 and dc[0]["hide"] is True and dc[0]["id"] != "dup1", str(dc))

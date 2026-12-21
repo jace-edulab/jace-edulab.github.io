@@ -634,7 +634,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.16.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.17.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -2275,7 +2275,7 @@ function adminView() {
    ${signPanel()}
    ${subjPanel()}
    <div class="panel"><h3>내려받기 기록 (최근 30건)</h3>${AD && AD.log.length ? `<table class="rt"><tr><th>일시</th><th>선생님</th><th>자료</th></tr>${AD.log.map(l => `<tr><td>${esc(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.t)}</td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 기록이 없습니다.</p>'}</div>
-   <div class="panel"><h3>자료 관리</h3><p style="margin:0 0 10px"><button class="btn mini ok" onclick="openPack()">준비된 프로그램 한꺼번에 올리기</button>${dupItems().length ? ` <button class="btn mini" onclick="delDups()">중복 자료 ${dupItems().length}개 정리</button>` : ""}</p><p style="margin:0;font-size:14px;color:var(--sub)">운영진은 모든 자료를 고치거나, 내려받기 범위를 바꾸거나, 목록에서 내릴 수 있어요. 분류 목록(학교급·교과·자료 종류)과 책자 제목은 관리 시트 "설정" 탭에서 고칩니다.</p>
+   <div class="panel"><h3>자료 관리</h3><p style="margin:0 0 10px">${packLeft().length ? `<button class="btn mini ok" onclick="packThumbs()">프로그램 썸네일 ${packLeft().length}개 대표 그림으로 바꾸기</button>` : ""}${dupItems().length ? ` <button class="btn mini" onclick="delDups()">중복 자료 ${dupItems().length}개 정리</button>` : ""}</p><p style="margin:0;font-size:14px;color:var(--sub)">운영진은 모든 자료를 고치거나, 내려받기 범위를 바꾸거나, 목록에서 내릴 수 있어요. 분류 목록(학교급·교과·자료 종류)과 책자 제목은 관리 시트 "설정" 탭에서 고칩니다.</p>
    <div style="overflow-x:auto;margin-top:10px"><table class="rt"><tr><th>자료</th><th>올린 선생님</th><th>내려받기</th><th></th></tr>${(MD ? MD.items : []).slice().sort((a, b) => b.dt.localeCompare(a.dt)).map(i => `<tr><td>${esc(i.t)}</td><td>${esc(i.by)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td style="text-align:right;white-space:nowrap"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> <button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> <button class="btn mini" onclick='delItem(${JSON.stringify(i.id)})'>삭제</button></td></tr>`).join("")}</table></div></div>`;
 }
 /* 운영진: 회원 정보 직접 고치기 */
@@ -2325,39 +2325,25 @@ function copyList() {
   copyText(tsv, "전북 승인 회원 " + rows.length + "명을 복사했습니다." + (out ? " (다른 시·도 회원 " + out + "명은 뺐어요)" : "") + " 한글이나 엑셀 표에 붙여 넣으세요");
 }
 
-/* ===== 운영진: 준비된 프로그램 목록(files/pack)을 자료실에 한꺼번에 올리기 ===== */
-let PACK = null;
-const packDup = p => (MD ? MD.items : []).find(i => String(i.t).includes(p.key) || linksOf(p).some(l => linksOf(i).some(k => k.url === l.url && !/youtu/.test(l.url))));
-const packRow = (p, i) => { const d = packDup(p); return `<label class="check" style="align-items:flex-start;border-top:1px solid var(--line);padding:8px 0;margin:0"><input type="checkbox" class="pk" data-i="${i}"${d ? " disabled" : p.on ? " checked" : ""}><img src="${esc(p.th)}" alt="" style="width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none"><span><b>${esc(p.t)}</b><br><small style="color:var(--sub)">${d ? "이미 자료실에 있어요" : `${esc(p.a.join(", "))} · 링크 ${linksOf(p).length}개`}</small></span></label>`; };
-async function openPack() {
-  if (!MD) return toast("자료실 서버에 연결된 뒤에 할 수 있어요");
+/* ===== 운영진: 한꺼번에 올린 프로그램의 썸네일을 앱 대표 그림(files/pack)으로 바꾸기 (한 번 쓰고 나면 단추가 사라짐) ===== */
+const PACK_T = {"체육 매니저 (체육 업무·체력 관리)": "pe", "점퍼스 (AI 판정 줄넘기 기록)": "jumprope", "색동 (4색 매트 몸놀이 게임)": "colormat", "위 Down (AI가 세는 맨몸 운동)": "wedown", "체험첵! (현장체험학습·수학여행 업무)": "field", "돈워리! (교실 경제)": "dw", "7942 친구사이 (교우관계·성격 강점 설문)": "s7942", "리더스 Read Us! (학급 독서기록장)": "readus", "휘슬! (스포츠클럽 리그전 진행)": "whistle", "찜! (체육 공간 예약판)": "zzim", "헤아림 HearI'm (실시간 설문·퀴즈)": "hearim", "실험첵! (과학 실험 수업 도우미)": "labcheck", "화면첵! (학생 화면 한눈에 보기)": "screencheck", "날짜 퍼즐 달력": "puzzledate", "명당! (자리 정하기 경매)": "sweetspot", "차곡! (학급 수업 기록장)": "chagok", "또싫 No Again (AI 오답노트)": "noagain"};
+const packDone = () => { try { return JSON.parse(localStorage.getItem("jace_packth") || "[]"); } catch (e) { return []; } };
+const packLeft = () => { const d = packDone(); return (MD ? MD.items : []).filter(i => PACK_T[i.t] && i.canEdit && !d.includes(i.id)); };
+async function packThumbs() {
+  const L = packLeft(); if (!L.length) return;
+  let n = 0;
   try {
-    busy(true, "목록을 불러오는 중…"); await loadMember();
-    const r = await fetch("files/pack/list.json", { cache: "no-store" }); if (!r.ok) throw new Error("목록이 없어요"); PACK = await r.json(); busy(false);
-    openM(`<h2>준비된 프로그램 한꺼번에 올리기</h2><p style="margin:0;font-size:14px;color:var(--sub)">올린 선생님은 지금 로그인한 <b>${esc(ME.name)}</b>(으)로 표시돼요. 누구나 받기로 올라가고, 올린 뒤 하나씩 고치거나 내릴 수 있어요.</p>
-     <div id="pklist" style="margin-top:10px">${PACK.map(packRow).join("")}</div><div class="err" id="pkerr" role="alert"></div>
-     <div class="mfoot"><button class="btn" onclick="closeM()">취소</button><button class="btn primary" id="pksend" onclick="sendPack()">고른 것 올리기</button></div>`);
-  } catch (e) { busy(false); toast("목록을 불러오지 못했어요: " + e.message); }
-}
-async function sendPack() {
-  const list = [...document.querySelectorAll(".pk:checked")].map(b => PACK[+b.dataset.i]), mine = CFG.areas.flatMap(A => [A.n].concat(A.s));
-  if (!list.length) { $("#pkerr").textContent = "올릴 프로그램을 골라 주세요."; return; }
-  const btn = $("#pksend"); btn.disabled = true; let n = 0;
-  try {
-    for (const p of list) {
-      busy(true, `올리는 중… ${n + 1} / ${list.length}`);
-      let thumb; try { const r = await fetch(p.th); if (r.ok) thumb = await fileToB64(await r.blob()); } catch (e) {}
-      const a = p.a.filter(x => mine.includes(x));
-      try { await api("upload", Object.assign({ item: { t: p.t, d: p.d, g: p.g.filter(x => CFG.grades.includes(x)), a: a.length ? a : p.a, ty: CFG.types.includes(p.ty) ? p.ty : CFG.types[0], src: "", why: "", ver: "", link: p.link, scope: "공개" }, more: 0 }, thumb ? { thumb } : {})); }
-      catch (e) { await loadMember(); if (!packDup(p)) throw e; }   // 응답만 끊기고 서버에는 저장된 경우: 다시 올리지 않는다
+    for (const i of L) {
+      busy(true, `썸네일 바꾸는 중… ${n + 1} / ${L.length}`);
+      const r = await fetch(`files/pack/${PACK_T[i.t]}.jpg`); if (!r.ok) throw new Error("그림을 불러오지 못했어요");
+      const thumb = await fileToB64(await r.blob());
+      await api("updateItem", { id: i.id, thumb, edit: { t: i.t, d: i.d || "", g: i.g, a: i.a, ty: i.ty, src: i.src || "", why: i.why || "", ver: i.ver || "", link: i.link || "", removeIdx: [], addCount: 0 } });
+      try { localStorage.setItem("jace_packth", JSON.stringify(packDone().concat(i.id))); } catch (e) {}
       n++;
     }
-    closeM(); go("public"); await reloadAll(true); toast(`프로그램 ${n}개를 자료실에 올렸습니다`);
-  } catch (e) {
-    let fresh = false; try { await loadMember(); fresh = true; } catch (x) {}
-    if (fresh && $("#pklist")) $("#pklist").innerHTML = PACK.map(packRow).join(""); else if ($("#pklist")) $("#pklist").innerHTML = "";
-    const el = $("#pkerr"); if (el) el.textContent = `${n}개를 올린 뒤 멈췄어요: ${e.message} ` + (fresh ? "이미 올라간 것은 고를 수 없게 바꿨으니, 남은 것만 다시 올려 주세요." : "창을 닫고 다시 열어 주세요.");
-  } finally { busy(false); btn.disabled = false; }
+    toast(`썸네일 ${n}개를 바꿨습니다`);
+  } catch (e) { toast(`${n}개를 바꾼 뒤 멈췄어요. 다시 누르면 남은 것만 바꿔요: ${e.message}`); }
+  finally { try { await reloadAll(true); } catch (e) {} busy(false); }
 }
 
 /* ===== 개인정보 동의서(서식 4) 화면 서명 ===== */
