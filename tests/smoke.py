@@ -68,8 +68,11 @@ function __set(p,v){{const ks=p.split("/");let o=window.__DB;ks.slice(0,-1).forE
 const __ref=p=>({{get:async()=>({{val:()=>{{const v=__get(p);return v===undefined?null:JSON.parse(JSON.stringify(v))}}}}),set:async v=>__set(p,JSON.parse(JSON.stringify(v))),on(){{}},off(){{}},remove:async()=>{{}},update:async()=>{{}},orderByChild(){{return this}},limitToLast(){{return this}},push:async()=>{{}},onDisconnect(){{return{{update:async()=>{{}},remove:async()=>{{}}}}}}}});
 window.firebase={{initializeApp(){{}},auth:Object.assign(()=>__A,{{Auth:{{Persistence:{{LOCAL:1}}}},GoogleAuthProvider:function(){{}}}}),database:Object.assign(()=>({{ref:__ref}}),{{ServerValue:{{TIMESTAMP:0}}}})}};
 const __R={{upload:{{ok:true,id:"new1"}},addFile:{{ok:true,n:2}},updateItem:{{ok:true}},getFile:{{ok:true,name:"시험.pdf",mime:"application/pdf",b64:"{B64}"}},public:{json.dumps(PUBLIC, ensure_ascii=False)},memberData:{json.dumps(MD, ensure_ascii=False)},adminData:{{ok:true,log:[{{at:"2026-11-19 10:00",n:"가교사",t:"점퍼스"}}],sheetUrl:"#"}}}};
+const __PACK={(ROOT / "files" / "pack" / "list.json").read_text(encoding="utf-8")};
 window.fetch=async(url,opt)=>{{let b={{ok:true}};
  if(String(url).includes("school.invalid")) b={{ok:true,list:[{{code:"S1",name:"햇살초등학교",kind:"초등학교",sido:"전북특별자치도",addr:"전북 가상시 햇살로 1"}},{{code:"S2",name:"햇살중학교",kind:"중학교",sido:"전라남도",addr:"전남 가상군 햇살길 2"}}]}};
+ else if(String(url).includes("files/pack/list.json")) b=__PACK;
+ else if(String(url).includes("files/pack/")) return new Response(new Blob(["img"],{{type:"image/jpeg"}}),{{status:200}});
  else if(String(url).includes("public")) b=__R.public;
  else if(opt&&opt.body){{const q=JSON.parse(opt.body);window.__CALLS.push(q);b=__R[q.action]||{{ok:true}};}}
  return new Response(JSON.stringify(b),{{status:200,headers:{{"Content-Type":"application/json"}}}});}};
@@ -334,6 +337,13 @@ async def rep_admin(b, width):
     await pg.get_by_role("button", name="명단 복사 (승인 회원)").click(); await pg.wait_for_timeout(200)
     clip = await pg.evaluate("navigator.clipboard.readText()")
     check(f"{tag} 운영진: 명단 복사(전북만)", "남도교사" not in clip and clip.splitlines()[0] == "순\t역할\t소속\t직위\t성명\t교과" and clip.splitlines()[1].startswith("1\t회장\t") and len(clip.splitlines()) == 4, clip)
+    await pg.evaluate("() => { window.__CALLS = []; }"); await pg.get_by_role("button", name="준비된 프로그램 한꺼번에 올리기").click(); await pg.wait_for_timeout(300)
+    np = await pg.locator(".pk").count(); nc = await pg.locator(".pk:checked").count()
+    check(f"{tag} 한꺼번에 올리기: 이미 있는 점퍼스는 못 고름", np == 17 and nc == 15 and await pg.locator(".pk:disabled").count() == 1, f"{np} {nc}")
+    await pg.locator(".pk:checked").first.uncheck(); await pg.get_by_role("button", name="고른 것 올리기").click(); await pg.wait_for_timeout(1200)
+    pu = await pg.evaluate("window.__CALLS.filter(c => c.action === 'upload').map(c => ({ t: c.item.t, a: c.item.a, g: c.item.g, link: c.item.link, th: !!c.thumb, s: c.item.scope }))")
+    check(f"{tag} 한꺼번에 올리기: 고른 것만 보냄", len(pu) == 14 and all(x["th"] and x["g"] and x["a"] and "https://" in x["link"] and x["s"] == "공개" for x in pu) and not any("점퍼스" in x["t"] or "체육 매니저" in x["t"] for x in pu), str(pu)[:300])
+    await pg.evaluate("go('admin');render()"); await pg.wait_for_timeout(200)
     await pg.evaluate("() => { window.__CALLS = []; openOwner('p2'); }"); await pg.wait_for_timeout(200)
     opts = await pg.locator("#own option").all_inner_texts()
     check(f"{tag} 올린이 바꾸기: 승인 회원 + 운영진만", any("박회장" in o for o in opts) and any("JACE 운영진" in o for o in opts) and not any("대기교사" in o for o in opts), str(opts))
