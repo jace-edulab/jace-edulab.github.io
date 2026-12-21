@@ -634,7 +634,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.15.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.16.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -1066,7 +1066,7 @@ function render() {
   else if (view === "mine") {
     if (!isMember()) { go("public"); return render(); }
     const mine = MD ? MD.items.filter(i => i.own) : [];
-    m.innerHTML = `<div class="panel"><h3>내가 올린 자료 (${mine.length})</h3>${mine.length ? `<table class="rt"><tr><th>자료</th><th>내려받기</th><th>올린 날</th><th>조회</th><th></th></tr>${mine.map(i => `<tr><td>${esc(i.t)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td>${esc(i.dt)}</td><td>${i.v}</td><td style="text-align:right"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> ${isAdmin() ? `<button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> ` : ""}<button class="btn mini" onclick='hideItem(${JSON.stringify(i.id)})'>내리기</button></td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 올린 자료가 없습니다.</p>'}</div>`;
+    m.innerHTML = `<div class="panel"><h3>내가 올린 자료 (${mine.length})</h3>${mine.length ? `<table class="rt"><tr><th>자료</th><th>내려받기</th><th>올린 날</th><th>조회</th><th></th></tr>${mine.map(i => `<tr><td>${esc(i.t)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td>${esc(i.dt)}</td><td>${i.v}</td><td style="text-align:right"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> ${isAdmin() ? `<button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> ` : ""}<button class="btn mini" onclick='delItem(${JSON.stringify(i.id)})'>삭제</button></td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 올린 자료가 없습니다.</p>'}</div>`;
   }
   else if (view === "ideas") { m.innerHTML = ideasView(); }
   else if (view === "admin") {
@@ -1120,7 +1120,7 @@ function openItem(id) {
    ${it.src ? `<p style="font-size:13px;margin:10px 0 0"><b>참고한 자료</b> ${esc(it.src)}</p>` : ""}
    <div class="usedbox" id="usedBox"></div>
    <div class="lic">이용 조건: 출처 표시 · 비영리 · 고쳐 쓰면 출처 밝히기${it.m ? " · 회원 외 배포 금지" : ""}</div>
-   ${(() => { const F = MD && MD.items.find(x => x.id === it.id); return F && F.canEdit ? `<div style="text-align:right;margin-top:10px"><button class="btn mini" onclick='closeM();openUpload(${JSON.stringify(it.id)})'>이 자료 고치기</button></div>` : ""; })()}
+   ${(() => { const F = MD && MD.items.find(x => x.id === it.id); return F && F.canEdit ? `<div style="text-align:right;margin-top:10px"><button class="btn mini" onclick='closeM();openUpload(${JSON.stringify(it.id)})'>이 자료 고치기</button> <button class="btn mini" onclick='delItem(${JSON.stringify(it.id)})'>삭제</button></div>` : ""; })()}
    <div class="share"><div class="qrbox" id="qrBox" aria-label="이 자료로 바로 가는 QR 코드"></div><div class="sinfo"><b>이 자료 나누기</b><span>QR을 찍거나 링크를 누르면 이 자료가 바로 열려요. 연수 자료나 단톡방에 붙여 쓰세요.</span>
     <div class="sbtns"><button class="btn mini" onclick='copyText(itemLink(${JSON.stringify(it.id)}),"링크를 복사했습니다")'>링크 복사</button><button class="btn mini" onclick='qrCopy(${JSON.stringify(it.id)})'>QR 이미지 복사</button><button class="btn mini" onclick='qrSave(${JSON.stringify(it.id)})'>QR 내려받기</button></div></div></div>
    <div class="cite"><div><b>출처 표기</b><span id="citeTxt">${esc(citeOf(it))}</span></div><button class="btn mini" onclick="copyText($('#citeTxt').textContent,'출처를 복사했습니다')">출처 복사</button></div>`);
@@ -1770,6 +1770,25 @@ async function sendOwner() {
   try { busy(true); await api("setOwner", { id: OWN.id, email: m.email, name: m.name, school: m.school }); closeM(); await reloadAll(true); toast(m.name + " 선생님이 올린 자료로 바꿨습니다"); }
   catch (e) { toast(e.message); } finally { busy(false); }
 }
+async function delItem(id) {
+  const it = MD && MD.items.find(x => x.id === id); if (!it) return;
+  if (!confirmLite(`"${it.t}"을(를) 자료실에서 삭제할까요?`)) return;
+  closeM(); await hideItem(id);
+}
+/* 이름·링크·파일·올린이가 모두 같은 자료 가운데 하나(써 봤어요, 조회가 많은 것)만 남길 때 내릴 것들 */
+function dupItems() {
+  const G = {}; (MD ? MD.items : []).forEach(i => { const k = JSON.stringify([i.t, i.link || "", i.by, i.sc, filesOf(i)]); (G[k] = G[k] || []).push(i); });
+  const n = i => Object.keys(USEDALL[i.id] || {}).length + Object.keys(USC[i.id] || {}).length;
+  return Object.values(G).flatMap(L => L.length < 2 ? [] : L.slice().sort((a, b) => (n(b) - n(a)) || ((b.v || 0) - (a.v || 0))).slice(1));
+}
+async function delDups() {
+  const L = dupItems(); if (!L.length) return;
+  if (!confirmLite(`똑같은 자료가 두 번 올라간 것 ${L.length}개를 삭제할까요? 하나씩은 남습니다.\n\n${L.map(i => i.t).join("\n")}`)) return;
+  let n = 0;
+  try { for (const i of L) { busy(true, `정리하는 중… ${n + 1} / ${L.length}`); await api("updateItem", { id: i.id, hide: true }); n++; } toast(`중복 ${n}개를 정리했습니다`); }
+  catch (e) { toast(`${n}개를 정리한 뒤 멈췄어요: ${e.message}`); }
+  finally { try { await reloadAll(true); } catch (e) {} busy(false); }
+}
 async function hideItem(id) {
   try { busy(true); await api("updateItem", { id, hide: true }); await reloadAll(true); toast("목록에서 내렸습니다 (파일은 드라이브에 남아 있어요)"); } catch (e) { toast(e.message); } finally { busy(false); }
 }
@@ -2256,8 +2275,8 @@ function adminView() {
    ${signPanel()}
    ${subjPanel()}
    <div class="panel"><h3>내려받기 기록 (최근 30건)</h3>${AD && AD.log.length ? `<table class="rt"><tr><th>일시</th><th>선생님</th><th>자료</th></tr>${AD.log.map(l => `<tr><td>${esc(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.t)}</td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 기록이 없습니다.</p>'}</div>
-   <div class="panel"><h3>자료 관리</h3><p style="margin:0 0 10px"><button class="btn mini ok" onclick="openPack()">준비된 프로그램 한꺼번에 올리기</button></p><p style="margin:0;font-size:14px;color:var(--sub)">운영진은 모든 자료를 고치거나, 내려받기 범위를 바꾸거나, 목록에서 내릴 수 있어요. 분류 목록(학교급·교과·자료 종류)과 책자 제목은 관리 시트 "설정" 탭에서 고칩니다.</p>
-   <div style="overflow-x:auto;margin-top:10px"><table class="rt"><tr><th>자료</th><th>올린 선생님</th><th>내려받기</th><th></th></tr>${(MD ? MD.items : []).slice().sort((a, b) => b.dt.localeCompare(a.dt)).map(i => `<tr><td>${esc(i.t)}</td><td>${esc(i.by)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td style="text-align:right;white-space:nowrap"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> <button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> <button class="btn mini" onclick='hideItem(${JSON.stringify(i.id)})'>내리기</button></td></tr>`).join("")}</table></div></div>`;
+   <div class="panel"><h3>자료 관리</h3><p style="margin:0 0 10px"><button class="btn mini ok" onclick="openPack()">준비된 프로그램 한꺼번에 올리기</button>${dupItems().length ? ` <button class="btn mini" onclick="delDups()">중복 자료 ${dupItems().length}개 정리</button>` : ""}</p><p style="margin:0;font-size:14px;color:var(--sub)">운영진은 모든 자료를 고치거나, 내려받기 범위를 바꾸거나, 목록에서 내릴 수 있어요. 분류 목록(학교급·교과·자료 종류)과 책자 제목은 관리 시트 "설정" 탭에서 고칩니다.</p>
+   <div style="overflow-x:auto;margin-top:10px"><table class="rt"><tr><th>자료</th><th>올린 선생님</th><th>내려받기</th><th></th></tr>${(MD ? MD.items : []).slice().sort((a, b) => b.dt.localeCompare(a.dt)).map(i => `<tr><td>${esc(i.t)}</td><td>${esc(i.by)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td style="text-align:right;white-space:nowrap"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> <button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> <button class="btn mini" onclick='delItem(${JSON.stringify(i.id)})'>삭제</button></td></tr>`).join("")}</table></div></div>`;
 }
 /* 운영진: 회원 정보 직접 고치기 */
 const SIDOS = ["전북특별자치도", "전라남도", "광주광역시", "서울특별시", "부산광역시", "대구광역시", "인천광역시", "대전광역시", "울산광역시", "세종특별자치시", "경기도", "강원특별자치도", "충청북도", "충청남도", "경상북도", "경상남도", "제주특별자치도"];
@@ -2316,7 +2335,7 @@ async function openPack() {
     busy(true, "목록을 불러오는 중…"); await loadMember();
     const r = await fetch("files/pack/list.json", { cache: "no-store" }); if (!r.ok) throw new Error("목록이 없어요"); PACK = await r.json(); busy(false);
     openM(`<h2>준비된 프로그램 한꺼번에 올리기</h2><p style="margin:0;font-size:14px;color:var(--sub)">올린 선생님은 지금 로그인한 <b>${esc(ME.name)}</b>(으)로 표시돼요. 누구나 받기로 올라가고, 올린 뒤 하나씩 고치거나 내릴 수 있어요.</p>
-     <div style="margin-top:10px">${PACK.map(packRow).join("")}</div><div class="err" id="pkerr" role="alert"></div>
+     <div id="pklist" style="margin-top:10px">${PACK.map(packRow).join("")}</div><div class="err" id="pkerr" role="alert"></div>
      <div class="mfoot"><button class="btn" onclick="closeM()">취소</button><button class="btn primary" id="pksend" onclick="sendPack()">고른 것 올리기</button></div>`);
   } catch (e) { busy(false); toast("목록을 불러오지 못했어요: " + e.message); }
 }
@@ -2329,13 +2348,15 @@ async function sendPack() {
       busy(true, `올리는 중… ${n + 1} / ${list.length}`);
       let thumb; try { const r = await fetch(p.th); if (r.ok) thumb = await fileToB64(await r.blob()); } catch (e) {}
       const a = p.a.filter(x => mine.includes(x));
-      await api("upload", Object.assign({ item: { t: p.t, d: p.d, g: p.g.filter(x => CFG.grades.includes(x)), a: a.length ? a : p.a, ty: CFG.types.includes(p.ty) ? p.ty : CFG.types[0], src: "", why: "", ver: "", link: p.link, scope: "공개" }, more: 0 }, thumb ? { thumb } : {}));
+      try { await api("upload", Object.assign({ item: { t: p.t, d: p.d, g: p.g.filter(x => CFG.grades.includes(x)), a: a.length ? a : p.a, ty: CFG.types.includes(p.ty) ? p.ty : CFG.types[0], src: "", why: "", ver: "", link: p.link, scope: "공개" }, more: 0 }, thumb ? { thumb } : {})); }
+      catch (e) { await loadMember(); if (!packDup(p)) throw e; }   // 응답만 끊기고 서버에는 저장된 경우: 다시 올리지 않는다
       n++;
     }
     closeM(); go("public"); await reloadAll(true); toast(`프로그램 ${n}개를 자료실에 올렸습니다`);
   } catch (e) {
-    try { await loadMember(); } catch (x) {}
-    const el = $("#pkerr"); if (el) el.textContent = `${n}개를 올린 뒤 멈췄어요: ${e.message} 창을 닫고 다시 열면 남은 것만 올릴 수 있어요.`;
+    let fresh = false; try { await loadMember(); fresh = true; } catch (x) {}
+    if (fresh && $("#pklist")) $("#pklist").innerHTML = PACK.map(packRow).join(""); else if ($("#pklist")) $("#pklist").innerHTML = "";
+    const el = $("#pkerr"); if (el) el.textContent = `${n}개를 올린 뒤 멈췄어요: ${e.message} ` + (fresh ? "이미 올라간 것은 고를 수 없게 바꿨으니, 남은 것만 다시 올려 주세요." : "창을 닫고 다시 열어 주세요.");
   } finally { busy(false); btn.disabled = false; }
 }
 
