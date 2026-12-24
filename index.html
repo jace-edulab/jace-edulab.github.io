@@ -326,7 +326,8 @@ nav a .cnt{font-size:11px;background:var(--orange);color:#fff;border-radius:999p
 .meet-people{display:flex;flex-wrap:wrap;gap:8px}
 .mp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;background:#fff}
 .mp small{color:var(--sub);font-size:12px}
-.subtabs .cnt.live{background:var(--green)}
+.subtabs .cnt.live{background:#2F8A57}
+.cnt.nw{font-weight:700;letter-spacing:.02em}
 .person.meetb{background:#eaf6ef;margin-bottom:6px}
 .home{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none;min-width:0;margin:-8px -12px;padding:8px 18px 8px 12px;border-radius:16px;transition:background .18s,box-shadow .18s,transform .18s}
 .home:hover{background:rgba(255,255,255,.1);box-shadow:0 8px 22px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.18);transform:translateY(-2px)}
@@ -634,7 +635,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.19.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.20.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -841,35 +842,70 @@ function seenInit() {
   const ch = [];
   if (!SEEN.pub && allItems().length) { SEEN.pub = allItems().map(i => i.id); ch.push("pub"); }
   if (!SEEN.ideas && IDEAS) { SEEN.ideas = Date.now(); ch.push("ideas"); }
-  if (!SEEN.mem && isMember() && MD) { SEEN.mem = memIds(); ch.push("mem"); }
+  if (isMember()) {
+    /* 처음 온 회원에게는 공지·앞으로의 일정·후기·대화가 모두 NEW, 전부터 쓰던 회원은 지금부터 */
+    const from = SEEN.mem ? Date.now() : 1;
+    ["rev", "room", "meet"].forEach(k => { if (!SEEN[k]) { SEEN[k] = from; ch.push(k); } });
+    if (!SEEN.mem && MD) { SEEN.mem = MD.schedules.filter(e => e.d < TODAY).map(e => "e" + e.id); ch.push("mem"); }
+  }
   ch.forEach(saveSeen);
 }
+/* 회원 공간 탭마다 내가 아직 확인하지 않은 것이 있는지 */
+const tabIds = k => !MD ? [] : k === "notice" ? MD.notices.map(n => "n" + n.id) : k === "cal" ? MD.schedules.map(e => "e" + e.id) : [];
+const tabTimes = k => k === "review" ? REV.map(x => [x.uid, x.t]) : k === "chat" ? CHAT.room.map(x => [x.uid, x.t])
+  : k === "meet" ? inRoomList().map(([u, v]) => [u, v.t]).concat(MEET.cfg && MEET.cfg.url ? [["", MEET.cfg.t]] : []) : [];
+const TABSEEN = { review: "rev", chat: "room", meet: "meet" };
+function tabNew(k) {
+  if (!SEEN || !isMember()) return false;
+  if (k === "chat" && unreadN()) return true;
+  if (TABSEEN[k]) return !!SEEN[TABSEEN[k]] && tabTimes(k).some(([u, t]) => u !== myUid() && (t || 0) > SEEN[TABSEEN[k]]);
+  return !!SEEN.mem && tabIds(k).some(x => !SEEN.mem.includes(x));
+}
+function markTab(k) {
+  if (!SEEN || !isMember() || document.hidden) return;
+  if (TABSEEN[k]) {
+    if (k === "chat" && CHAT.active !== "room") return;
+    const mx = Math.max(0, ...tabTimes(k).map(x => x[1] || 0)), f = TABSEEN[k];
+    if (SEEN[f] && mx > SEEN[f]) { SEEN[f] = mx; saveSeen(f); }
+  } else if (SEEN.mem && tabNew(k)) { const all = memIds(); SEEN.mem = [...new Set(SEEN.mem.filter(x => all.includes(x)).concat(tabIds(k)))]; saveSeen("mem"); }
+}
+function tabBadges() {
+  document.querySelectorAll(".subtabs button[data-k]").forEach(b => {
+    const on = tabNew(b.dataset.k), e = b.querySelector(".nw");
+    if (!on && e) e.remove();
+    if (on && !e) b.insertAdjacentHTML("beforeend", '<span class="cnt nw">NEW</span>');
+  });
+}
+/* 대화·화상 회의·후기는 실시간: 그 탭을 보고 있으면 바로 확인한 것으로 */
+let liveT = null;
+function liveBadges() { clearTimeout(liveT); liveT = setTimeout(() => { if (view === "members" && TABSEEN[msub]) markTab(msub); navBadges(); }, 80); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) liveBadges(); });
 function markSeen() {
   if (!SEEN) return;
   if (view === "public") { const ids = allItems().map(i => i.id); if (ids.some(x => !(SEEN.pub || []).includes(x))) { SEEN.pub = ids; saveSeen("pub"); } }
   else if (view === "ideas" && IDEAS) { const mx = Math.max(0, ...ideaList().map(d => d.t || 0)); if (mx > (SEEN.ideas || 0)) { SEEN.ideas = mx; saveSeen("ideas"); } }
-  else if (view === "members" && isMember() && MD) { const ids = memIds(); if (ids.some(x => !(SEEN.mem || []).includes(x))) { SEEN.mem = ids; saveSeen("mem"); } }
+  else if (view === "members") markTab(msub);
 }
 function newCounts() {
   const c = { public: 0, ideas: 0, members: 0, admin: 0 };
   if (SEEN) {
     if (SEEN.pub) c.public = allItems().filter(i => !SEEN.pub.includes(i.id)).length;
     if (SEEN.ideas) c.ideas = ideaList().filter(d => (d.t || 0) > SEEN.ideas && d.uid !== myUid()).length;
-    if (SEEN.mem && isMember() && MD) c.members = memIds().filter(x => !SEEN.mem.includes(x)).length;
+    c.members = Object.keys(MTABS).filter(tabNew).length;
   }
-  if (isMember() && typeof unreadN === "function") c.members += unreadN();
   if (isAdmin() && ALL) c.admin = Object.values(ALL).filter(m => m && m.status === "대기").length;
   return c;
 }
 function navBadges() {
+  tabBadges();
   const c = newCounts();
   Object.keys(c).forEach(k => {
     const a = document.querySelector(`nav a[data-v="${k}"]`); if (!a) return;
     let b = a.querySelector(".cnt"); const n = c[k];
     if (!n) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("span"); b.className = "cnt"; a.appendChild(b); }
-    b.textContent = n > 99 ? "99+" : n;
-    b.setAttribute("aria-label", k === "admin" ? `승인 기다리는 신청 ${n}건` : `새 소식 ${n}개`);
+    b.textContent = k === "members" ? "NEW" : n > 99 ? "99+" : n;
+    b.setAttribute("aria-label", k === "admin" ? `승인 기다리는 신청 ${n}건` : k === "members" ? "확인하지 않은 새 소식" : `새 소식 ${n}개`);
   });
 }
 
@@ -1818,7 +1854,7 @@ function memSide() {
 }
 
 function memberTabs() {
-  return `<div class="subtabs">${tabOrder().map(k => `<button class="${msub === k ? "on" : ""}" onclick="pickTab('${k}')">${MTABS[k]}${k === "notice" && MD && MD.notices.length ? `<span class="cnt">${MD.notices.length}</span>` : ""}${k === "chat" && unreadN() ? `<span class="cnt">${unreadN()}</span>` : ""}${k === "meet" && inRoomList().length ? `<span class="cnt live">${inRoomList().length}</span>` : ""}</button>`).join("")}${isAdmin() && isMember() && chatReady() ? `<button class="tabedit" onclick="openTabOrder()" title="탭 순서 바꾸기">⇅ 순서</button>` : ""}</div>`;
+  return `<div class="subtabs">${tabOrder().map(k => `<button data-k="${k}" class="${msub === k ? "on" : ""}" onclick="pickTab('${k}')">${MTABS[k]}${k === "meet" && inRoomList().length ? `<span class="cnt live">${inRoomList().length}명</span>` : ""}</button>`).join("")}${isAdmin() && isMember() && chatReady() ? `<button class="tabedit" onclick="openTabOrder()" title="탭 순서 바꾸기">⇅ 순서</button>` : ""}</div>`;
 }
 let TORD = [];
 function openTabOrder() { TORD = tabOrder(); paintTabOrder(); }
@@ -2072,8 +2108,8 @@ function chatStart() {
   const sRef = db.ref("status"); sRef.on("value", s => { CHAT.status = s.val() || {}; chatPaint(); }, fail); CHAT.refs.push(sRef);
   const iRef = db.ref("inbox/" + me); iRef.on("value", s => { CHAT.inbox = s.val() || {}; chatBadge(); chatPaint(); }, fail); CHAT.refs.push(iRef);
   const rRef = db.ref("room").orderByChild("t").limitToLast(150);
-  rRef.on("child_added", s => { CHAT.room.push({ id: s.key, ...s.val() }); if (CHAT.active === "room") chatAppend(); });
-  rRef.on("child_removed", s => { CHAT.room = CHAT.room.filter(m => m.id !== s.key); if (CHAT.active === "room") chatAppend(); });
+  rRef.on("child_added", s => { CHAT.room.push({ id: s.key, ...s.val() }); if (CHAT.active === "room") chatAppend(); liveBadges(); });
+  rRef.on("child_removed", s => { CHAT.room = CHAT.room.filter(m => m.id !== s.key); if (CHAT.active === "room") chatAppend(); liveBadges(); });
   CHAT.refs.push(rRef);
   const oRef = db.ref(".info/serverTimeOffset"); oRef.on("value", s => { TYP.off = s.val() || 0; }); CHAT.refs.push(oRef);
   typWatch();
@@ -2222,7 +2258,7 @@ function meetStart() {
   const r5 = db.ref("reviewLikes"); r5.on("value", s => { REVL = s.val() || {}; revPaint(); }, () => {}); CHAT.refs.push(r5);
   const r3 = db.ref("eventMeet"); r3.on("value", s => { MEET.ev = s.val() || {}; if (view === "members" && msub === "cal") render(); }); CHAT.refs.push(r3);
 }
-function meetPaint() { if (view === "members" && (msub === "meet" || msub === "chat")) { if (msub === "meet") render(); else chatPaint(); } }
+function meetPaint() { liveBadges(); if (view === "members" && (msub === "meet" || msub === "chat")) { if (msub === "meet") render(); else chatPaint(); } }
 const inRoomList = () => Object.entries(MEET.inRoom).filter(([u, v]) => v && Date.now() - (v.t || 0) < 3 * 3600e3);
 function joinMeet(url, label) {
   if (!url) return toast("회의 링크가 아직 없어요");
@@ -2490,7 +2526,7 @@ async function signShare() { try { await navigator.share({ files: [new File([awa
 /* ===== 연수 후기 ===== */
 let REV = [], REVL = {}, REVF = "", REVPH = {}, REVPHL = {}, REVPICS = [];
 const revOf = sid => REV.filter(r => r.sid === sid);
-function revPaint() { if (view === "members" && msub === "review" && !ov.classList.contains("show")) render(); }
+function revPaint() { liveBadges(); if (view === "members" && msub === "review" && !ov.classList.contains("show")) render(); }
 function revEvents() { return (MD ? MD.schedules : []).filter(e => e.d <= TODAY).sort((a, b) => b.d.localeCompare(a.d)); }
 function reviewView() {
   if (!chatReady()) return `<div class="empty">연수 후기는 실시간 데이터베이스가 연결되면 열립니다.</div>`;
@@ -2686,7 +2722,7 @@ const HELP = [
   ["자료 올리기 (회원)", ["위쪽 '자료 올리기'를 누르고 자료 이름, 설명, 썸네일 그림을 넣습니다.", "파일은 여러 개 올릴 수 있고, 프로그램 주소(링크)만 넣어도 돼요.", "'누구나 받기'와 '회원만 받기' 중 하나를 고르고, 고칠 때는 '내가 올린 자료'에서 '고치기'를 눌러요."]],
   ["써 본 기록 남기기 (회원)", ["자료 창 아래 '써 봤어요 남기기'를 눌러 학교급, 학년·교과, 한 줄 소감을 적어요.", "소감은 회원만 보고, 자료실 카드에는 '○개 학교 사용'만 보여요."]],
   ["아이디어함 (누구나·회원)", ["'아이디어 남기기'로 있으면 좋을 도구를 적어요. 회원이 아니어도 로그인만 하면 돼요.", "같은 생각이면 '저도 필요해요'를 눌러요.", "회원은 '제가 만들어 볼게요'로 맡고, 다 만들면 '완성했어요'로 자료와 이어요."]],
-  ["회원 공간 (회원)", ["'대화', '화상 회의', '모임 일정', '연수 후기', '공지', '산출물 책자' 탭이 있어요.", "모임 일정에서 '참석하기'를 누르면 참석 명단에 들어가요.", "쪽지는 대화 탭에서 선생님 이름을 눌러 보내요."]],
+  ["회원 공간 (회원)", ["'대화', '화상 회의', '모임 일정', '연수 후기', '공지', '산출물 책자' 탭이 있어요.", "모임 일정에서 '참석하기'를 누르면 참석 명단에 들어가요.", "쪽지는 대화 탭에서 선생님 이름을 눌러 보내요.", "아직 확인하지 않은 것이 있는 탭에는 주황색 NEW가 붙고, 열어 보면 사라져요."]],
   ["운영진 관리 (운영진)", ["가입 신청을 '승인'하고, 역할을 부회장·총무·임원으로 바꿀 수 있어요.", "'명단 복사 (승인 회원)'는 교육청에 낼 명단을 표로 복사해요.", "'실적 복사'와 '이달 소식 카드'로 보고서와 카톡 소식을 만들어요."]],
   ["이럴 땐 이렇게", ["비밀번호는 따로 없어요. 가입할 때 쓴 구글 계정으로 로그인하면 돼요.", "다른 계정으로 자료를 올렸다면 운영진이 '올린이 바꾸기'로 고쳐 드려요.", "카톡 안에서 열면 로그인이 막혀요. 크롬이나 사파리로 열어 주세요.", "위쪽 '앱으로 설치'를 누르면 휴대폰 홈 화면에 JACE 앱을 둘 수 있어요."]],
 ];

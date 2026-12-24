@@ -227,6 +227,26 @@ async def member(b, width):
     await pg.evaluate("closeM();go('about');render();SEEN={pub:['p1'],ideas:1,mem:[]};navBadges()"); await pg.wait_for_timeout(100)
     nb = await pg.evaluate("['public','ideas','members'].map(k => (document.querySelector(`nav a[data-v=${k}] .cnt`) || {}).textContent || '')")
     check(f"{tag} 새 소식 숫자: 자료실·아이디어함·회원 공간", nb[0] == "3" and nb[1] == "2" and nb[2] not in ("", "0"), str(nb))
+    check(f"{tag} 회원 공간 메뉴는 숫자 대신 NEW", nb[2] == "NEW", str(nb))
+    TB = "[...document.querySelectorAll('.subtabs button[data-k]')].filter(b => b.querySelector('.nw')).map(b => b.dataset.k).sort().join()"
+    await pg.evaluate("""() => { const T = Date.now(); window.__K = [REV, CHAT.room, CHAT.inbox, MEET.inRoom];
+      REV = [{ id: 'r9', uid: 'zz', t: T, sid: 'etc', x: '후기', n: '나', np: 0 }]; CHAT.room = [{ id: 'q1', uid: 'zz', n: '나', x: '안녕하세요', t: T }]; CHAT.inbox = {}; MEET.inRoom = { zz: { n: '나', t: T } };
+      SEEN = { pub: ['p1'], ideas: 1, mem: ['nn1'], rev: 1, room: 1, meet: 1 }; MD.notices.push(Object.assign({}, MD.notices[0], { id: 'n2', t: '새 공지' })); go('members'); msub = 'book'; msubPicked = true; render(); }"""); await pg.wait_for_timeout(150)
+    b0 = await pg.evaluate(TB); step = []
+    for k in ["notice", "cal", "review", "chat", "meet"]:
+        await pg.locator(f".subtabs button[data-k={k}]").click(); await pg.wait_for_timeout(120); step.append(await pg.evaluate(TB))
+    check(f"{tag} 탭 NEW: 안 본 탭에만 붙고 연 탭만 사라짐", b0 == "cal,chat,meet,notice,review" and step == ["cal,chat,meet,review", "chat,meet,review", "chat,meet", "meet", ""], str([b0] + step))
+    check(f"{tag} 탭 NEW: 다 보면 메뉴에서도 사라지고 기록됨", await pg.locator('nav a[data-v=members] .cnt').count() == 0 and set(await pg.evaluate("window.__DB.seen.m1.mem")) == {"nn1", "nn2", "es1"} and await pg.evaluate("window.__DB.seen.m1.room > 1 && window.__DB.seen.m1.meet > 1"))
+    await pg.evaluate("() => { const T = Date.now() + 5000; CHAT.room.push({ id: 'q2', uid: 'm1', n: '가', x: '내 글', t: T }); liveBadges(); }"); await pg.wait_for_timeout(200)
+    mineN = await pg.evaluate(TB)
+    await pg.evaluate("() => { CHAT.room.push({ id: 'q3', uid: 'zz', n: '나', x: '새 글', t: Date.now() + 9000 }); liveBadges(); }"); await pg.wait_for_timeout(200)
+    roomN = await pg.evaluate(TB); await pg.evaluate("pickTab('chat')"); await pg.wait_for_timeout(150); roomS = await pg.evaluate(TB)
+    await pg.evaluate("() => { CHAT.room.push({ id: 'q4', uid: 'zz', n: '나', x: '보는 중 온 글', t: Date.now() + 12000 }); liveBadges(); }"); await pg.wait_for_timeout(200); roomL = await pg.evaluate(TB)
+    await pg.evaluate("() => { CHAT.inbox = { zz: { n: '나', last: '쪽지', t: 1, unread: true } }; render(); }"); await pg.wait_for_timeout(150)
+    check(f"{tag} 탭 NEW: 내 글은 제외, 남의 글·안 읽은 쪽지는 표시", [mineN, roomN, roomS, roomL, await pg.evaluate(TB)] == ["", "chat", "", "", "chat"], str([mineN, roomN, roomS, roomL]))
+    ini = await pg.evaluate("() => { const f = s => { SEEN = s; seenInit(); return [SEEN.rev > 5, (SEEN.mem || []).join()]; }; return [f({ pub: ['p1'], ideas: 1 }), f({ pub: ['p1'], ideas: 1, mem: ['nn1'] })]; }")
+    check(f"{tag} 탭 NEW: 처음 온 회원에게 공지는 NEW", ini == [[False, "es1"], [True, "nn1"]], str(ini))
+    await pg.evaluate("() => { [REV, CHAT.room, CHAT.inbox, MEET.inRoom] = window.__K; MD.notices = MD.notices.filter(n => n.id !== 'n2'); SEEN = { pub: ['p1'], ideas: 1, mem: ['nn1', 'es1'], rev: 1, room: 1, meet: 1 }; }")
     await pg.evaluate("go('public');render()"); await pg.wait_for_timeout(100)
     check(f"{tag} 새 소식 숫자: 열어 보면 사라짐", await pg.locator('nav a[data-v=public] .cnt').count() == 0 and await pg.evaluate("window.__DB.seen && window.__DB.seen.m1 && window.__DB.seen.m1.pub.length") == 4)
     await pg.evaluate("closeM();go('public');render();openItem('p3')"); await pg.wait_for_timeout(300)
