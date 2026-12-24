@@ -250,6 +250,8 @@ async def member(b, width):
     await pg.evaluate("closeM();go('members');msub='book';render()"); await pg.wait_for_timeout(150)
     check(f"{tag} 회원 공간: 오른쪽 칸(모임·공지·책자)", await pg.locator(".mz-mside .mz-ev").count() == 1 and await pg.locator(".mz-mside .mz-box:not(.sign)").count() == 2)
     check(f"{tag} 동의서: 서명 안내 칸", await pg.locator(".mz-box.sign:not(.done)").count() == 1 and (await pg.locator(".mz-box.sign").bounding_box())["y"] < (await pg.locator(".subtabs").bounding_box())["y"])
+    sd = await pg.evaluate("() => { const k = MINE.sido, n = v => { MINE.sido = v; render(); return document.querySelectorAll('.mz-box.sign').length; }; const o = [n('전남광주통합(전남)'), n('전북특별자치도'), n('')]; MINE.sido = k; render(); return o; }")
+    check(f"{tag} 동의서: 전북 회원에게만 서명 칸", sd == [0, 1, 1], str(sd))
     await pg.locator(".mz-box.sign").get_by_role("button", name="서명하러 가기").click(); await pg.wait_for_timeout(150)
     check(f"{tag} 동의서 창: 소속·성명", "달빛중학교" in await pg.inner_text(".sgwho") and "가교사" in await pg.inner_text(".sgwho"))
     await pg.get_by_role("button", name="서명 저장").click(); await pg.wait_for_timeout(100)

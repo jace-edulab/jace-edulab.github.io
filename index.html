@@ -634,7 +634,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.18.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.19.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -2378,7 +2378,7 @@ async function loadMySign() {
   try { MYSIGN = (await rtRef("sign/" + AUTH.currentUser.uid).get()).val() || null; } catch (e) { MYSIGN = null; }
 }
 function signBox() {
-  if (!MINE || !ME || !ME.member || DEMO) return "";
+  if (!MINE || !ME || !ME.member || DEMO || !isJB(MINE)) return "";   // 교육청 서류라 전북 회원만
   if (MYSIGN === undefined) { MYSIGN = null; loadMySign().then(() => { if (view === "members") render(); }); return ""; }
   if (MYSIGN) return `<div class="mz-box sign done"><h2>개인정보 동의서</h2><p>${MYSIGN.ok ? "동의함" : "동의하지 않음"}으로 서명했어요 (${esc(new Date(MYSIGN.t).toLocaleDateString("ko-KR"))})</p><button class="mz-lnk" onclick="openSign()">다시 서명하기</button></div>`;
   return `<div class="mz-box sign"><h2>개인정보 동의서 서명</h2><p>교육학습공동체 신청 서류(서식 4)에 들어갈 서명이에요. 화면에 한 번만 서명해 주세요.</p><button class="mz-lnk strong" onclick="openSign()">서명하러 가기</button></div>`;
