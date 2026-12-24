@@ -11,7 +11,7 @@
  * 서버는 로그인한 선생님의 토큰으로 그 선생님 회원 기록만 읽어 회원·운영진인지 확인합니다.
  */
 
-var APP_VERSION = '2.17.0';   // 판 번호: index.html 의 APP_VERSION 과 늘 같게
+var APP_VERSION = '2.18.0';   // 판 번호: index.html 의 APP_VERSION 과 늘 같게
 var FIREBASE_API_KEY = 'AIzaSyD_t8_g2A21ELTB91s6X0xwCd_3CCZ3Sms';
 var FIREBASE_DB_URL = 'https://jace-edulab-default-rtdb.asia-southeast1.firebasedatabase.app';
 var ADMIN_EMAILS = ['jace.edulab@gmail.com'];       // 대표 계정: 가입 없이 운영진
@@ -175,7 +175,7 @@ function doPost(e) {
     var tk = verify_(req.token);
     var u = who_(tk, req.token);
     var a = req.action, r;
-    var writes = ['upload','updateItem','addFile','uploadMs','removeMs','reviewMs','addSchedule','delSchedule','attend','addNotice','delNotice','pinNotice','addComment','delComment','view'];
+    var writes = ['upload','updateItem','addFile','uploadMs','removeMs','reviewMs','addSchedule','delSchedule','attend','addNotice','editNotice','delNotice','pinNotice','addComment','delComment','view'];
     if (writes.indexOf(a) >= 0) lock.waitLock(20000);
     switch (a) {
       case 'me': r = { me: meInfo_(u) }; break;
@@ -192,6 +192,7 @@ function doPost(e) {
       case 'delSchedule': needAdmin_(u); r = delSchedule_(req); break;
       case 'attend': needMember_(u); r = attend_(u, req); break;
       case 'addNotice': needAdmin_(u); r = addNotice_(u, req); break;
+      case 'editNotice': needAdmin_(u); r = editNotice_(req); break;
       case 'delNotice': needAdmin_(u); r = delNotice_(req); break;
       case 'pinNotice': needAdmin_(u); r = pinNotice_(req); break;
       case 'addComment': needMember_(u); r = addComment_(u, req); break;
@@ -462,6 +463,13 @@ function attend_(u, req) {
 function addNotice_(u, req) {
   if (!req.t || !req.body) throw new Error('제목과 내용을 적어 주세요.');
   append_('공지', { id: uid_(), '제목': req.t, '내용': req.body, '작성자': '운영진', '작성일': today_(), '고정': req.pin ? 'Y' : 'N' });
+  return {};
+}
+function editNotice_(req) {
+  if (!req.t || !req.body) throw new Error('제목과 내용을 적어 주세요.');
+  var n = find_('공지', 'id', req.id);
+  if (!n) throw new Error('공지를 찾지 못했습니다.');
+  update_('공지', n, { '제목': req.t, '내용': req.body, '고정': req.pin ? 'Y' : 'N' });
   return {};
 }
 function delNotice_(req) { var n = find_('공지', 'id', req.id); if (n) deleteRow_('공지', n); return {}; }

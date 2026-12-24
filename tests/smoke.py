@@ -220,6 +220,7 @@ async def member(b, width):
     for k in ["chat", "meet", "cal", "review", "notice", "book"]:
         await pg.evaluate(f"go('members');msub='{k}';msubPicked=true;render()"); await pg.wait_for_timeout(150)
         check(f"{tag} 회원 공간 '{k}' 탭", await pg.locator(".subtabs").count() == 1 and await pg.locator(".gate").count() == 0)
+    await pg.evaluate("msub='notice';render()"); check(f"{tag} 회원에게는 공지 고치기 없음", await pg.locator(".notice").count() == 1 and await pg.locator(".notice .nh button").count() == 0)
     check(f"{tag} 회원 공간 탭은 6개", await pg.locator(".subtabs button:not(.tabedit)").count() == 6)
     await pg.evaluate("go('members');msub='cal';render();openEv('s1')"); await pg.wait_for_timeout(150)
     check(f"{tag} 일정 창", await pg.locator("#ov", has_text="참석").count() >= 1)
@@ -317,6 +318,18 @@ async def rep_admin(b, width):
     many = await pg.evaluate("(async () => { const k = ALL; ALL = Object.assign({}, k); for (let i = 0; i < 28; i++) ALL['q' + i] = { name: '시험' + i, school: '햇살초등학교', pos: '교사', status: '승인', t: 10 + i }; const n = (await signPages()).length; ALL = k; return n; })()")
     check(f"{tag} 동의서: 회원이 많으면 쪽이 나뉨", many == 2, str(many))
     await pg.evaluate("closeM()")
+    # 공지 고치기: 새 서버, 옛 서버(댓글 없음 / 있음)
+    await pg.evaluate("""async () => { window.__N0 = __R.memberData.notices; __R.memberData.notices = [{ id: 'n9', t: '옛 제목', body: '첫 줄\\n둘째 "줄" <b>', by: '운영진', dt: '2026-12-24', pin: true, cm: [] }];
+      window.__f2 = window.fetch; window.__OLD = false; window.fetch = async (u, o) => { const q = o && o.body ? JSON.parse(o.body) : {}; if (/Notice$/.test(q.action || '')) { window.__CALLS.push(q); const bad = window.__OLD && q.action === 'editNotice'; return new Response(JSON.stringify(bad ? { ok: false, error: '알 수 없는 요청: editNotice' } : { ok: true })); } return window.__f2(u, o); };
+      await loadMember(); go('members'); msub = 'notice'; msubPicked = true; render(); }""")
+    for old, cm, want in [(False, 0, ["editNotice"]), (True, 0, ["editNotice", "addNotice", "delNotice"]), (True, 1, ["editNotice"])]:
+        await pg.evaluate("async ([o, c]) => { closeM(); window.__OLD = o; __R.memberData.notices[0].cm = c ? [{ id: 'c1', by: '가', dt: '2026-12-24', x: '네' }] : []; await loadMember(); render(); window.__CALLS = []; }", [old, cm])
+        await pg.locator(".notice").get_by_role("button", name="고치기", exact=True).click(); await pg.wait_for_timeout(100)
+        pre = await pg.evaluate("[$('#nt').value, $('#nb').value, $('#np').checked]")
+        await pg.fill("#nt", "새 제목"); await pg.get_by_role("button", name="저장", exact=True).click(); await pg.wait_for_timeout(400)
+        nc = await pg.evaluate("window.__CALLS.filter(c => /Notice$/.test(c.action))")
+        check(f"{tag} 공지 고치기 (옛 서버 {old}, 댓글 {cm})", pre == ["옛 제목", '첫 줄\n둘째 "줄" <b>', True] and [c["action"] for c in nc] == want and nc[0]["t"] == "새 제목" and nc[0]["pin"] is True and (await pg.locator("#nerr").is_visible()) == bool(cm) and ("새 판" in (await pg.locator("#nerr").text_content() or "")) == bool(cm), str(pre) + str(nc))
+    await pg.evaluate("async () => { closeM(); window.fetch = window.__f2; __R.memberData.notices = window.__N0; await loadMember(); go('admin'); render(); }"); await pg.wait_for_timeout(200)
     check(f"{tag} 운영진: 3개 초과 경고", await pg.locator("td.warn").count() == 1)
     check(f"{tag} 운영진: 내려받기 기록", await pg.locator("main", has_text="점퍼스").count() >= 1)
     await pg.locator("table.adm tr", has_text="나교사").get_by_role("button", name="승인").click(); await pg.wait_for_timeout(200)

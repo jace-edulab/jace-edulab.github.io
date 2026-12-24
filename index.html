@@ -634,7 +634,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.17.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.18.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -1873,22 +1873,46 @@ async function addEv() {
 function noticeView() {
   const list = MD.notices.slice().sort((a, b) => (b.pin - a.pin) || b.dt.localeCompare(a.dt));
   return `${isAdmin() ? `<div style="text-align:right;margin-bottom:10px"><button class="btn primary" onclick="openNoticeForm()">공지 쓰기</button></div>` : ""}
-  ${list.map(n => `<div class="notice"><div class="nh">${n.pin ? '<span class="pin">고정</span>' : ""}<h3>${esc(n.t)}</h3>${isAdmin() ? `<span style="margin-left:auto"><button class="btn mini" onclick='nAct("pinNotice",${JSON.stringify(n.id)})'>${n.pin ? "고정 해제" : "고정"}</button> <button class="btn mini" onclick='nAct("delNotice",${JSON.stringify(n.id)})'>삭제</button></span>` : ""}</div>
+  ${list.map(n => `<div class="notice"><div class="nh">${n.pin ? '<span class="pin">고정</span>' : ""}<h3>${esc(n.t)}</h3>${isAdmin() ? `<span style="margin-left:auto"><button class="btn mini" onclick='nAct("pinNotice",${JSON.stringify(n.id)})'>${n.pin ? "고정 해제" : "고정"}</button> <button class="btn mini" onclick='openNoticeForm(${JSON.stringify(n.id)})'>고치기</button> <button class="btn mini" onclick='delN(${JSON.stringify(n.id)})'>삭제</button></span>` : ""}</div>
    <div class="nm">${esc(n.by)} · ${esc(n.dt)} · 댓글 ${n.cm.length}</div><div class="body">${esc(n.body)}</div>
    <div class="cmts">${n.cm.map(c => `<div class="cmt"><b>${esc(c.by)}</b><span>${esc((c.dt || "").slice(5).replace("-", "."))}</span>${c.mine || isAdmin() ? ` <button class="btn mini" style="padding:0 6px;font-size:11px" onclick='nAct("delComment",${JSON.stringify(c.id)})'>삭제</button>` : ""}<div>${esc(c.x)}</div></div>`).join("")}
    <div class="cform"><input id="c${esc(n.id)}" placeholder="댓글을 남겨 주세요" aria-label="댓글" onkeydown='if(event.key==="Enter")addC(${JSON.stringify(n.id)})'><button class="btn mini ok" onclick='addC(${JSON.stringify(n.id)})'>등록</button></div></div></div>`).join("") || '<div class="empty">아직 공지가 없습니다.</div>'}`;
 }
 async function nAct(action, id) { try { busy(true); await api(action, { id }); await loadMember(); render(); } catch (e) { toast(e.message); } finally { busy(false); } }
 async function addC(nid) { const inp = document.getElementById("c" + nid), x = inp.value.trim(); if (!x) return; try { busy(true); await api("addComment", { nid, x }); await loadMember(); render(); } catch (e) { toast(e.message); } finally { busy(false); } }
-function openNoticeForm() {
-  openM(`<h2>공지 쓰기</h2><div class="form"><label for="nt">제목</label><input type="text" id="nt"><label for="nb">내용</label><textarea id="nb" style="min-height:160px"></textarea><label class="check"><input type="checkbox" id="np"> 맨 위에 고정</label></div><div class="err" id="nerr"></div>
-  <div class="mfoot"><button class="btn" onclick="closeM()">취소</button><button class="btn primary" onclick="addN()">올리기</button></div>`);
+function delN(id) {
+  const n = MD.notices.find(x => x.id === id);
+  if (n && confirmLite(`"${n.t}" 공지를 삭제할까요? 되돌릴 수 없어요.`)) nAct("delNotice", id);
+}
+function openNoticeForm(id) {
+  const n = id ? MD.notices.find(x => x.id === id) : null; if (id && !n) return;
+  openM(`<h2>${n ? "공지 고치기" : "공지 쓰기"}</h2><div class="form"><label for="nt">제목</label><input type="text" id="nt"><label for="nb">내용</label><textarea id="nb" style="min-height:${n ? 300 : 160}px"></textarea><label class="check"><input type="checkbox" id="np"> 맨 위에 고정</label></div><div class="err" id="nerr" role="alert"></div>
+  <div class="mfoot"><button class="btn" onclick="closeM()">취소</button><button class="btn primary" onclick='${n ? `saveN(${JSON.stringify(n.id)})` : "addN()"}'>${n ? "저장" : "올리기"}</button></div>`);
+  if (n) { $("#nt").value = n.t; $("#nb").value = n.body; $("#np").checked = !!n.pin; }
 }
 async function addN() {
   const t = $("#nt").value.trim(), body = $("#nb").value.trim();
   if (!t || !body) return $("#nerr").textContent = "제목과 내용을 적어 주세요.";
   try { busy(true); await api("addNotice", { t, body, pin: $("#np").checked }); closeM(); await loadMember(); render(); toast("공지를 올렸습니다"); }
   catch (e) { $("#nerr").textContent = e.message; } finally { busy(false); }
+}
+async function saveN(id) {
+  const t = $("#nt").value.trim(), body = $("#nb").value.trim(), pin = $("#np").checked;
+  if (!t || !body) return $("#nerr").textContent = "제목과 내용을 적어 주세요.";
+  try {
+    busy(true);
+    try { await api("editNotice", { id, t, body, pin }); }
+    catch (e) {
+      if (!/알 수 없는 요청/.test(e.message)) throw e;
+      /* 서버가 아직 옛 판: 댓글이 없는 공지만 새로 올리고 옛것을 지운다 */
+      await loadMember();
+      const n = MD.notices.find(x => x.id === id);
+      if (!n) throw new Error("공지를 찾지 못했습니다.");
+      if (n.cm.length) throw new Error("댓글이 달린 공지는 자료실 서버(Code.gs)를 새 판으로 바꿔야 고칠 수 있어요.");
+      await api("addNotice", { t, body, pin }); await api("delNotice", { id });
+    }
+    closeM(); await loadMember(); render(); toast("공지를 고쳤습니다");
+  } catch (e) { const el = $("#nerr"); if (el) el.textContent = e.message; else toast(e.message); } finally { busy(false); }
 }
 
 /* ===== 산출물 책자 ===== */
