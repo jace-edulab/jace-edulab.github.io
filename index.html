@@ -610,6 +610,65 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 #liveAlert .la-x{border:0;background:none;font-size:22px;color:var(--sub);width:44px;height:44px;cursor:pointer}
 @media (max-width:640px){#liveAlert{left:12px;right:12px;bottom:12px;max-width:none}}
 .notibar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--tint);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:14px}.notibar span{flex:1 1 280px}
+/* 휴대폰: 아래 단추 메뉴 */
+.pin{white-space:nowrap;flex:none}
+.tabbar,.hissue,.raillist,.mz-more,.fopen{display:none}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:16.5px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}.mrow[hidden]{display:none}
+.mrow .mt{flex:1}.mrow small{font-size:13.5px;font-weight:400;color:var(--sub)}.mrow svg{color:var(--sub);flex:none}
+.mrow .cnt{font-size:12px;background:#C94A0A;color:#fff;border-radius:999px;padding:2px 9px}
+.mgrp{margin-top:26px}.mgrp h2{margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:18px;font-weight:900;color:var(--navy)}
+.mouts{width:100%;min-height:48px;margin-top:22px;color:var(--sub)}
+@media (max-width:760px){
+ nav{display:none}
+ body{background:#fff;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+ header{background:#fff;color:var(--text);border-bottom:3px solid var(--navy);position:sticky;top:0;z-index:6}
+ .hwrap{padding:0 16px;min-height:56px;gap:10px;flex-wrap:nowrap}
+ .brand,.who.nm,header .outb{display:none}.home{margin:0;padding:4px 0}.home:hover{background:none;box-shadow:none;transform:none}
+ .logo{padding:0;height:44px;border-radius:0}.logo .wm{font-size:24px;letter-spacing:-1px}
+ .hright .btn{min-height:44px;white-space:nowrap}.btn.ghost{color:var(--navy);border-color:var(--navy)}
+ .hissue{display:block;font:700 13px Montserrat,"Noto Sans KR",sans-serif;color:var(--sub);white-space:nowrap}
+ .hright .upb{display:none}body[data-view=public] .hright .upb{display:block}body[data-view=public] .hright .upb~.hissue{display:none}
+ main{padding:0 20px 30px}main>.mz-issue{display:none}main>.panel,main>.guestbar,main>.empty{margin-top:18px}
+ .mz-hl.solo{padding:20px 0 0}.mz-h1{font-size:29px;line-height:1.22;letter-spacing:-1.2px}.mz-lead{margin-top:8px;font-size:15.5px;line-height:1.7}
+ .mz-cover{padding-top:20px;gap:22px}
+ .tabbar{display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);padding:7px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+ html{scroll-padding-top:70px}main{word-break:keep-all;overflow-wrap:anywhere}
+ body.typing{padding-bottom:0}body.typing .tabbar{display:none}
+ .tabbar a{position:relative;flex:1 1 0;min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#5B677B;text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap}
+ .tabbar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .tabbar a.on{color:var(--navy);font-weight:700}.tabbar a.on svg{stroke-width:2.3}
+ .tabbar a.on:not(.big)::before{content:"";position:absolute;top:-8px;left:50%;width:28px;height:3px;margin-left:-14px;background:#C94A0A}
+ .tabbar a.big{flex:none;width:70px;height:70px;margin-top:-30px;border-radius:50%;border:2.5px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;gap:2px}
+ .tabbar a.big.on{background:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(22,48,122,.3)}
+ .tabbar .dot{position:absolute;top:4px;left:50%;margin-left:8px;width:11px;height:11px;border-radius:50%;background:#C94A0A;border:2px solid #fff}.tabbar a.big .dot{top:8px;margin-left:12px}
+ .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px)}
+ #liveAlert{left:12px;right:12px;max-width:none;bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+ /* 회원 공간 */
+ .subtabs{flex-wrap:nowrap;overflow-x:auto;margin:14px -20px 16px!important;padding:0 20px;scrollbar-width:none}.subtabs::-webkit-scrollbar{display:none}
+ .subtabs button{flex:none;white-space:nowrap}.subtabs .tabedit{margin-left:0}
+ .mz-mem{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px}.mz-main,.mz-mside{flex:none}.mz-mside{display:contents}
+ .mz-mem.t-notice .mz-ev,.mz-mem.t-cal .mz-ev{order:-1}.mz-mem.t-notice .mz-box.nn{display:none}
+ .mz-box.sign:not(.done){display:flex;align-items:center;gap:12px;padding:6px 16px;margin:14px 0 0}.mz-box.sign:not(.done) h2{flex:1}.mz-box.sign:not(.done) p{display:none}.mz-box.sign:not(.done) .mz-lnk{width:auto;padding:0;color:#C94A0A}
+ /* 자료실 */
+ .mz-hero{display:block;padding-top:18px}.mz-feat,.mz-pager,.mz-bench,.mz-lab{display:none}
+ .mz-side{padding:0;margin-top:34px;border-left:0}
+ .raillist{display:flex;gap:14px;overflow-x:auto;margin:12px -20px 0;padding:0 20px 4px;scroll-snap-type:x proximity;scroll-padding-left:20px;scrollbar-width:none}.raillist::-webkit-scrollbar{display:none}
+ .railc{flex:none;width:min(300px,78vw);scroll-snap-align:start;border:0;padding:0;background:none;text-align:left;color:var(--text);font:inherit}
+ .railc:only-child{width:100%}.railc .mz-rl{aspect-ratio:16/9;border-radius:6px;border:1px solid var(--line)}
+ .railc b.rt1{display:block;margin-top:8px;font-size:19px;font-weight:900;color:var(--navy);line-height:1.35}.railc span.rd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.5}
+ .mz-sec{padding-top:26px}.mz-sh.lab{border:0;padding:0;display:flex;align-items:center;justify-content:space-between}.mz-sh.lab p{display:none}.mz-sh.lab h2{font-size:19px}
+ .fopen{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--navy);position:relative}.fopen i{position:absolute;top:7px;right:6px;width:10px;height:10px;border-radius:50%;background:#C94A0A;border:2px solid #fff}
+ .mz-fbar{margin-top:8px}.mz-seg{flex:1 1 100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none}.mz-seg::-webkit-scrollbar{display:none}.mz-seg button{flex:none}
+ .mz-fbar select,.mz-fbar .search{display:none}.fshow .mz-fbar select{display:block;flex:1 1 40%;min-width:0}.fshow .mz-fbar .search{display:block;flex:1 1 100%;max-width:none;margin:0;order:-1;font-size:16px}
+ .mz-count{margin:12px 0 0;font-size:13px}
+ .mz-grid{display:block}.mz-grid .card.app{flex-direction:row;align-items:center;gap:13px;padding:13px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}.mz-grid .card.app:hover{transform:none;border-color:var(--line)}
+ .mz-grid .mz-cth{flex:none;width:116px}.mz-grid .card.app .thumb{border:1px solid var(--line);border-radius:4px}.mz-grid .card.app .thumb.ph{padding:6px}.mz-grid .card.app .thumb.ph b{font-size:12.5px;text-align:center}
+ .mz-grid .openbtn,.mz-grid .tags{display:none}.mz-grid .mz-newb{top:4px;left:4px;font-size:9.5px;padding:1px 5px}
+ .mz-grid .card.app .cbody{padding:0;gap:3px;min-width:0}.mz-grid .mz-ct{gap:6px}.mz-grid .mz-ct h3{flex:0 1 auto;font-size:16px;line-height:1.35}
+ .mz-grid .cbody>p{margin:0;font-size:13.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .mz-grid .cfoot{margin:0;padding:0;border:0;font-size:12.5px}
+ .mz-more{display:block;width:100%;min-height:48px;margin-top:16px;border:1.5px solid var(--navy);border-radius:6px;background:#fff;color:var(--navy);font-size:15px;font-weight:700}
+}
 </style>
 </head>
 <body>
@@ -629,13 +688,20 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
   <button type="button" class="inst-btn" id="instBtn" onclick="installApp()" hidden>앱으로 설치</button>
   <button type="button" class="hlp-btn" onclick="openHelp()"><span class="hlp-q" aria-hidden="true">?</span>사용 안내</button>
 </div></nav>
+<div class="tabbar" role="navigation" aria-label="아래 메뉴">
+  <a href="#about" data-t="about" onclick="tabGo(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.5a2 2 0 0 1 1.5.7 2 2 0 0 1 1.5-.7H20v13h-6.5a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7H4z"/><path d="M12 6.2v13"/></svg><span>소개</span></a>
+  <a href="#ideas" data-t="ideas" onclick="tabGo(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 21h4"/><path d="M12 3a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v1h6v-1c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 3z"/></svg><span>아이디어</span></a>
+  <a href="#public" data-t="public" class="big" onclick="tabGo(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="14" width="7" height="7" rx="1.5"/><rect x="13.5" y="14" width="7" height="7" rx="1.5"/></svg><span>자료실</span></a>
+  <a href="#members" data-t="members" onclick="tabGo(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.4-3.6 2.6-5.6 5.5-5.6s5.1 2 5.5 5.6"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.6 14.6c2.6-.4 4.6 1.4 4.9 4.6"/></svg><span>회원 공간</span></a>
+  <a href="#more" data-t="more" onclick="tabGo(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>더보기</span></a>
+</div>
 <main id="main"><div class="loading">자료를 불러오는 중입니다…</div></main>
-<footer><span class="flogo" id="footLogo"><span class="wm"><i>J</i>ACE</span></span>전북AI융합교육연구회 · 자료 이용 시 출처를 밝혀 주세요 · 학생 개인정보가 담긴 자료는 올리지 않습니다 <span class="ver" id="ver"></span><span class="pcnote">이 화면은 PC에 맞춰 만들었어요. 휴대폰에서는 일부가 좁게 보일 수 있어요.</span></footer>
+<footer><span class="flogo" id="footLogo"><span class="wm"><i>J</i>ACE</span></span>전북AI융합교육연구회 · 자료 이용 시 출처를 밝혀 주세요 · 학생 개인정보가 담긴 자료는 올리지 않습니다 <span class="ver" id="ver"></span><span class="pcnote">자료 올리기와 운영진 관리, 책자 만들기는 PC에서 하면 더 편해요.</span></footer>
 <div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.20.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.21.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -899,6 +965,11 @@ function newCounts() {
 function navBadges() {
   tabBadges();
   const c = newCounts();
+  document.querySelectorAll(".tabbar a").forEach(a => {
+    const k = a.dataset.t, on = !!c[k === "more" ? "admin" : k]; let d = a.querySelector(".dot");
+    if (!on) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement("i"); d.className = "dot"; d.setAttribute("role", "img"); d.setAttribute("aria-label", k === "more" ? "승인 기다리는 신청 있음" : "새 소식 있음"); a.appendChild(d); }
+  });
   Object.keys(c).forEach(k => {
     const a = document.querySelector(`nav a[data-v="${k}"]`); if (!a) return;
     let b = a.querySelector(".cnt"); const n = c[k];
@@ -960,17 +1031,48 @@ const mainArea = it => AREA_MAIN().find(n => it.a.includes(n)) || "기타";
 /* ===== 머리 · 메뉴 ===== */
 function header() {
   const h = $("#hright");
+  document.body.dataset.view = view;
   if (!ME && !authReady) h.innerHTML = `<span class="who">로그인 확인 중…</span>`;
   else if (!ME) h.innerHTML = `<button class="btn ghost" onclick="openJoin()">가입 신청</button><button class="btn primary" onclick="login()">구글 계정으로 로그인</button>`;
   else {
     const pill = ME.rep ? '<span class="pill ok">운영진</span>' : ME.member ? `<span class="pill ok">${esc(ME.role || "회원")}</span>` : `<span class="status-pill">${ME.status === "대기" ? "승인 대기 중" : ME.status === "보류" ? "가입 보류" : "가입 전"}</span>`;
     const nm = ME.rep ? "JACE 대표 계정" : esc(ME.name || ME.email) + (ME.name ? " 선생님" : "");
-    h.innerHTML = `<span class="who">${nm}${pill}</span>${ME.member ? `<button class="btn primary" onclick="openUpload()">자료 올리기</button>` : (ME.status === "없음" || ME.status === "보류" ? `<button class="btn primary" onclick="openJoin()">가입 신청</button>` : "")}<button class="btn ghost" onclick="logout()">로그아웃</button>`;
+    h.innerHTML = `<span class="who${ME.member ? " nm" : ""}">${ME.member ? nm : `<span class="who nm">${nm}</span>`}${pill}</span>${ME.member ? `<button class="btn primary upb" onclick="openUpload()">자료 올리기</button>` : (ME.status === "없음" || ME.status === "보류" ? `<button class="btn primary" onclick="openJoin()">가입 신청</button>` : "")}<button class="btn ghost outb" onclick="logout()">로그아웃</button>${ME.member ? `<span class="hissue">${issueLabel()}</span>` : ""}`;
   }
   $("#lockTag").style.display = isMember() ? "none" : "";
   $("#navMine").style.display = isMember() ? "" : "none";
   $("#navAdmin").style.display = isAdmin() ? "" : "none";
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
+  const tv = view === "mine" || view === "admin" ? "more" : view;
+  document.querySelectorAll(".tabbar a").forEach(a => { const on = a.dataset.t === tv; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+}
+/* ===== 휴대폰 아래 단추 · 더보기 ===== */
+const PHQ = matchMedia("(max-width:760px)"), isPhone = () => PHQ.matches;
+let TOPQ = false, FSHOW = false, ALLROW = false;
+const ROWN = 6;   // 휴대폰 자료실에서 처음 보여 줄 도구 수
+PHQ.addEventListener && PHQ.addEventListener("change", () => { if (!ov.classList.contains("show")) render(); });
+function tabGo(e) {
+  const h = e.currentTarget.getAttribute("href");
+  if (location.hash === h) { e.preventDefault(); if (view !== h.slice(1)) route(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else TOPQ = true;   // 주소가 바뀌면 route() 가 맨 위부터 보여 준다
+}
+/* 글을 쓰는 동안에는 자판 위에 메뉴가 겹치지 않게 숨긴다 */
+const isTyping = t => !!t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|file|button|submit|range|color)$/.test(t.type)));
+document.addEventListener("focusin", e => document.body.classList.toggle("typing", isTyping(e.target)));
+document.addEventListener("focusout", () => setTimeout(() => document.body.classList.toggle("typing", isTyping(document.activeElement)), 60));
+function moreView() {
+  const ar = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+  const row = (t, act, sub, x) => `<button type="button" class="mrow" ${x || ""} onclick="${act}"><span class="mt">${t}</span>${sub || ""}${ar}</button>`;
+  const to = v => `go('${v}');render();window.scrollTo(0,0)`, mem = isMember(), wait = newCounts().admin;
+  const mineN = MD ? MD.items.filter(i => i.own).length : 0;
+  const head = !ME ? `<h1 class="mz-h1">더보기</h1><p class="mz-lead">회원이 되면 자료를 올리고 회원 공간을 쓸 수 있어요.</p>`
+    : `<h1 class="mz-h1">${ME.rep ? "JACE 대표 계정" : esc(ME.name || ME.email) + (ME.name ? " 선생님" : "")}</h1><p class="mz-lead">${[MINE && MINE.school, ME.rep ? "운영진" : ME.member ? ME.role || "회원" : ME.status === "대기" ? "승인 대기 중" : ME.status === "보류" ? "가입 보류" : "가입 전"].filter(Boolean).map(esc).join(" · ")}</p>`;
+  return `<section class="mz-hl solo">${head}</section>${mem && !MYSIGN ? signBox() : ""}
+   ${mem ? `<section class="mgrp"><h2>내 자료</h2>${row("내가 올린 자료", to("mine"), `<small>${mineN}개</small>`)}${row("자료 올리기", "openUpload()")}</section>` : ""}
+   ${!ME ? `<section class="mgrp"><h2>회원</h2>${row("구글 계정으로 로그인", "login()")}${row("가입 신청", "openJoin()")}</section>` : ""}
+   <section class="mgrp"><h2>안내</h2>${row("사용 안내", "openHelp()")}${row("앱으로 설치", "installApp()", "", `id="moreInst"${instOK() ? "" : " hidden"}`)}</section>
+   ${isAdmin() ? `<section class="mgrp"><h2>운영진</h2>${row("운영진 관리", to("admin"), wait ? `<span class="cnt">가입 신청 ${wait}</span>` : "")}</section>` : ""}
+   ${ME ? `<button class="btn mouts" onclick="logout()">로그아웃</button>` : ""}`;
 }
 function goHome(e) { if (e) e.preventDefault(); closeM(); const bv = document.getElementById("bookView"); if (bv) bv.classList.remove("show"); go("about"); asub = "intro"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 function go(v) { view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} }
@@ -1025,6 +1127,7 @@ function featHTML(src) {
   if (FEATI == null || FEATI >= P.L.length) FEATI = Math.floor(Math.random() * P.L.length);
   const it = P.L[FEATI], L = linksOf(it), canOpen = L.length && !(it.m && !isMember()), J = JSON.stringify(it.id);
   return `<div class="mz-hl"><h1 class="mz-h1">${P.h}</h1>
+   <div class="raillist">${P.L.map(x => `<button type="button" class="railc" onclick='openItem(${JSON.stringify(x.id)})'>${thumbBox(x, "mz-rl")}<b class="rt1">${esc(x.t)}</b><span class="rd">${esc(x.d)}</span></button>`).join("")}</div>
    <div class="mz-feat">${thumbBox(it, "mz-fth")}<div class="mz-ftx"><p class="mz-new">NEW</p><h2>${esc(it.t)}${it.ver ? ` <span class="mz-ver">${esc(it.ver)}</span>` : ""}</h2><p class="mz-fd">${esc(it.d)}</p><p class="mz-by">${esc(it.by)} · ${esc(it.sc)}${it.a.length ? " · " + esc(it.a.join(", ")) : ""}</p>
     <div class="mz-acts">${canOpen ? `<a class="btn navy" href="${esc(L[0].url)}" target="_blank" rel="noopener">바로 열기</a>` : ""}<button class="btn" onclick='openItem(${J})'>자세히 보기</button></div></div></div>
    ${P.L.length > 1 ? `<div class="mz-pager"><span>${P.cap} ${P.L.length}개</span>${P.L.map((x, i) => `<button class="${i === FEATI ? "on" : ""}" aria-pressed="${i === FEATI}" aria-label="${esc(x.t)}" onclick="FEATI=${i};render()">${i + 1}</button>`).join("")}</div>` : ""}</div>`;
@@ -1060,7 +1163,7 @@ function benchHTML(src) {
 }
 function mzFilters() {
   const areas = []; CFG.areas.forEach(A => { areas.push(A.n); A.s.forEach(x => areas.push(x)); });
-  const sel = (id, lab, list, cur, key) => `<label class="mz-lab" for="${id}">${lab}</label><select id="${id}" onchange="f.${key}=this.value?[this.value]:[];render()"><option value="">모두</option>${list.map(x => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+  const sel = (id, lab, list, cur, key) => `<label class="mz-lab" for="${id}">${lab}</label><select id="${id}" onchange="f.${key}=this.value?[this.value]:[];render()"><option value="">${isPhone() ? "모든 " + lab : "모두"}</option>${list.map(x => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   return `<div class="mz-fbar"><div class="mz-seg" role="group" aria-label="학교급"><button class="${f.g.length ? "" : "on"}" onclick="f.g=[];render()">전체</button>${CFG.grades.map(g => `<button class="${f.g.includes(g) ? "on" : ""}" onclick='f.g=f.g.includes(${JSON.stringify(g)})?[]:[${JSON.stringify(g)}];render()'>${esc(g)}</button>`).join("")}</div>
    ${sel("fa", "교과", areas, f.a[0], "a")}${sel("fty", "종류", CFG.types, f.ty[0], "ty")}
    <input class="search" id="q" placeholder="도구 이름, 내용, 선생님 이름으로 찾기" aria-label="도구 찾기" value="${esc(f.q)}">
@@ -1078,10 +1181,12 @@ function card(it) {
 function listView(src) {
   let list = src.filter(match);
   list.sort(f.sort === "pop" ? (a, b) => b.v - a.v : (a, b) => b.dt.localeCompare(a.dt));
-  return `${issueBar()}<section class="mz-hero">${featHTML(src)}${recHTML(src)}</section>
-   <section class="mz-sec"><div class="mz-sh"><h2>JACE 작업대</h2><p>교실의 불편함이 아이디어로 들어와 도구가 되어 나가요</p></div>${benchHTML(src)}${mzFilters()}
+  const ph = isPhone(), nf = f.q || f.g.length || f.a.length || f.ty.length, cut = ph && !ALLROW && !nf && list.length > ROWN + 1;
+  const rec = recHTML(src);
+  return `${issueBar()}<section class="mz-hero">${featHTML(src)}${ph ? "" : rec}</section>
+   <section class="mz-sec${ph && (FSHOW || f.q || f.a.length || f.ty.length) ? " fshow" : ""}"><div class="mz-sh lab"><h2>${ph ? "모든 도구" : "JACE 작업대"}</h2>${ph ? `<button type="button" class="fopen" aria-label="도구 찾기" aria-expanded="${FSHOW}" onclick="FSHOW=!FSHOW;render();if(FSHOW)$('#q').focus()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>` : ""}<p>교실의 불편함이 아이디어로 들어와 도구가 되어 나가요</p></div>${benchHTML(src)}${mzFilters()}
     <p class="mz-count">총 <b>${list.length}개</b> 도구</p>
-    ${list.length ? `<div class="grid mz-grid">${list.map(card).join("")}</div>` : `<div class="empty">${src.length ? "조건에 맞는 도구가 없어요. 고른 것을 줄여 보세요." : "아직 올라온 도구가 없어요."}</div>`}</section>`;
+    ${list.length ? `<div class="grid mz-grid">${(cut ? list.slice(0, ROWN) : list).map(card).join("")}</div>${cut ? `<button type="button" class="mz-more" onclick="ALLROW=true;render()">${list.length - ROWN}개 더 보기</button>` : ""}` : `<div class="empty">${src.length ? "조건에 맞는 도구가 없어요. 고른 것을 줄여 보세요." : "아직 올라온 도구가 없어요."}</div>`}${ph ? rec : ""}</section>`;
 }
 
 /* ===== 화면 그리기 ===== */
@@ -1097,7 +1202,7 @@ function render() {
   else if (view === "members") {
     const mhead = `${issueBar()}<section class="mz-hl solo"><h1 class="mz-h1">회원 공간</h1>${isMember() ? `<p class="mz-lead">${ME.rep ? "JACE 운영진" : esc(ME.name || "") + " 선생님"}, 반가워요.</p>` : ""}</section>`;
     if (!isMember()) m.innerHTML = mhead + memberTabs() + `<div class="gate"><div class="gicon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#b5651d" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>회원만 볼 수 있어요</h2><p>회원 대화방·쪽지, 모임 일정, 공지, 산출물 책자는 승인된 회원에게만 열립니다.</p>${ME ? "" : `<button class="btn primary" onclick="login()">구글 계정으로 로그인</button> `}<button class="btn" onclick="openJoin()">가입 신청</button></div>`;
-    else m.innerHTML = mhead + (MYSIGN ? "" : signBox()) + memberTabs() + `<div class="mz-mem"><div class="mz-main">` + (!apiReady() && msub !== "chat" && msub !== "meet" ? `<div class="empty">공지·일정·책자는 운영진이 자료실 서버를 설치하면 열립니다.</div>` : !MD && msub !== "chat" && msub !== "meet" ? `<div class="loading">불러오는 중…</div>` : msub === "chat" ? chatView() : msub === "meet" ? meetView() : msub === "cal" ? calView() : msub === "notice" ? noticeView() : msub === "review" ? reviewView() : bookView()) + `</div>${memSide()}</div>`;
+    else m.innerHTML = mhead + (MYSIGN ? "" : signBox()) + memberTabs() + `<div class="mz-mem t-${msub}"><div class="mz-main">` + (!apiReady() && msub !== "chat" && msub !== "meet" ? `<div class="empty">공지·일정·책자는 운영진이 자료실 서버를 설치하면 열립니다.</div>` : !MD && msub !== "chat" && msub !== "meet" ? `<div class="loading">불러오는 중…</div>` : msub === "chat" ? chatView() : msub === "meet" ? meetView() : msub === "cal" ? calView() : msub === "notice" ? noticeView() : msub === "review" ? reviewView() : bookView()) + `</div>${memSide()}</div>`;
   }
   else if (view === "mine") {
     if (!isMember()) { go("public"); return render(); }
@@ -1105,12 +1210,14 @@ function render() {
     m.innerHTML = `<div class="panel"><h3>내가 올린 자료 (${mine.length})</h3>${mine.length ? `<table class="rt"><tr><th>자료</th><th>내려받기</th><th>올린 날</th><th>조회</th><th></th></tr>${mine.map(i => `<tr><td>${esc(i.t)}</td><td>${i.m ? '<span class="status st-wait">회원만</span>' : '<span class="status st-ok">누구나</span>'}</td><td>${esc(i.dt)}</td><td>${i.v}</td><td style="text-align:right"><button class="btn mini" onclick='openUpload(${JSON.stringify(i.id)})'>고치기</button> <button class="btn mini" onclick='flip(${JSON.stringify(i.id)})'>${i.m ? "누구나 받기로" : "회원만 받기로"}</button> ${isAdmin() ? `<button class="btn mini" onclick='openOwner(${JSON.stringify(i.id)})'>올린이 바꾸기</button> ` : ""}<button class="btn mini" onclick='delItem(${JSON.stringify(i.id)})'>삭제</button></td></tr>`).join("")}</table>` : '<p style="color:var(--sub)">아직 올린 자료가 없습니다.</p>'}</div>`;
   }
   else if (view === "ideas") { m.innerHTML = ideasView(); }
+  else if (view === "more") { m.innerHTML = moreView(); }
   else if (view === "admin") {
     if (!isAdmin()) { go("public"); return render(); }
     m.innerHTML = adminView();
     if (!ALL) loadAdmin().then(render).catch(e => toast("명단을 불러오지 못했어요: " + e.message));
   }
   labelTables();
+  if (isPhone()) { const t = document.querySelector(".subtabs"), o = t && t.querySelector(".on"); if (o) t.scrollLeft = o.offsetLeft - t.offsetLeft - 60; }
   markSeen();
   chatBadge();
   const q = $("#q"); if (q) q.oninput = e => { f.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); };
@@ -1849,7 +1956,7 @@ function memSide() {
     ev = `<div class="mz-ev"><p class="mz-k">다가오는 모임</p><div class="mz-evr"><div class="mz-cal"><span>${d.getMonth() + 1}월</span><b>${d.getDate()}</b></div><div><p class="mz-evt">${esc(e.t)}</p><p class="mz-evs">${wd}요일${e.tm ? " " + esc(e.tm) : ""}${e.p ? " · " + esc(e.p) : ""}</p></div></div>
      <div class="mz-evb"><button class="btn ${e.me ? "" : "primary"}" onclick='toggleAtt(${JSON.stringify(e.id)})'>${e.me ? "참석 취소" : "참석하기"}</button><span>${e.att.length}명 참석 예정</span></div></div>`; }
   return `<aside class="mz-mside">${MYSIGN ? signBox() : ""}${ev}
-   <div class="mz-box"><h2>새 공지</h2>${ns.length ? `<ul>${ns.map(n => `<li><button class="mz-lnk" onclick="pickTab('notice')"><b>${esc(n.t)}</b><span>${esc(n.by)} · ${esc((n.dt || "").slice(5).replace("-", ". "))}.</span></button></li>`).join("")}</ul>` : `<p class="mz-evn">새 공지가 없어요</p>`}</div>
+   <div class="mz-box nn"><h2>새 공지</h2>${ns.length ? `<ul>${ns.map(n => `<li><button class="mz-lnk" onclick="pickTab('notice')"><b>${esc(n.t)}</b><span>${esc(n.by)} · ${esc((n.dt || "").slice(5).replace("-", ". "))}.</span></button></li>`).join("")}</ul>` : `<p class="mz-evn">새 공지가 없어요</p>`}</div>
    <div class="mz-box warm"><h2>산출물 책자</h2><p>원고를 낸 자료 ${sub}개 / ${all}개</p><div class="mz-bar" role="img" aria-label="자료 ${all}개 중 ${sub}개 원고 제출"><i style="width:${all ? Math.round(sub / all * 100) : 0}%"></i></div><button class="mz-lnk strong" onclick="pickTab('book')">원고 올리러 가기</button></div></aside>`;
 }
 
@@ -2415,7 +2522,7 @@ async function loadMySign() {
 }
 function signBox() {
   if (!MINE || !ME || !ME.member || DEMO || !isJB(MINE)) return "";   // 교육청 서류라 전북 회원만
-  if (MYSIGN === undefined) { MYSIGN = null; loadMySign().then(() => { if (view === "members") render(); }); return ""; }
+  if (MYSIGN === undefined) { MYSIGN = null; loadMySign().then(() => { if (view === "members" || view === "more") render(); }); return ""; }
   if (MYSIGN) return `<div class="mz-box sign done"><h2>개인정보 동의서</h2><p>${MYSIGN.ok ? "동의함" : "동의하지 않음"}으로 서명했어요 (${esc(new Date(MYSIGN.t).toLocaleDateString("ko-KR"))})</p><button class="mz-lnk" onclick="openSign()">다시 서명하기</button></div>`;
   return `<div class="mz-box sign"><h2>개인정보 동의서 서명</h2><p>교육학습공동체 신청 서류(서식 4)에 들어갈 서명이에요. 화면에 한 번만 서명해 주세요.</p><button class="mz-lnk strong" onclick="openSign()">서명하러 가기</button></div>`;
 }
@@ -2701,7 +2808,8 @@ function aboutView() {
 let INSTALL_EVT = null;
 const isStandalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-function instSync() { const b = $("#instBtn"); if (b) b.hidden = DEMO || isStandalone() || !(INSTALL_EVT || isIOS() || INAPP); }
+function instOK() { return !DEMO && !isStandalone() && !!(INSTALL_EVT || isIOS() || INAPP); }
+function instSync() { ["#instBtn", "#moreInst"].forEach(k => { const b = $(k); if (b) b.hidden = !instOK(); }); }
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; instSync(); });
 window.addEventListener("appinstalled", () => { INSTALL_EVT = null; instSync(); toast("JACE 앱을 설치했어요. 홈 화면에서 바로 열 수 있어요"); });
 async function installApp() {
@@ -2717,14 +2825,14 @@ if ("serviceWorker" in navigator && location.protocol === "https:") window.addEv
 
 /* ===== 사용 안내 (간략 사용법 창) ===== */
 const HELP = [
-  ["자료실 둘러보기 (누구나)", ["위쪽 '자료실'을 누르고, 왼쪽에서 학교급·교과·자료 종류를 고릅니다.", "카드를 누르면 설명이, '바로 열기'를 누르면 프로그램이 열려요.", "로그인하지 않아도 둘러보는 건 막지 않아요."]],
+  ["자료실 둘러보기 (누구나)", ["메뉴에서 '자료실'을 누르고 학교급·교과·자료 종류를 고릅니다. 휴대폰은 돋보기를 누르면 찾기 칸이 나와요.", "카드를 누르면 설명이, '바로 열기'를 누르면 프로그램이 열려요.", "로그인하지 않아도 둘러보는 건 막지 않아요."]],
   ["가입 신청하기 (누구나)", ["'가입 신청'을 누르고 구글 계정으로 로그인한 뒤 신청서를 씁니다.", "휴대전화는 숫자만 적으면 돼요.", "운영진이 확인하면 회원이 되고, '회원만 받기' 자료가 열려요."]],
-  ["자료 올리기 (회원)", ["위쪽 '자료 올리기'를 누르고 자료 이름, 설명, 썸네일 그림을 넣습니다.", "파일은 여러 개 올릴 수 있고, 프로그램 주소(링크)만 넣어도 돼요.", "'누구나 받기'와 '회원만 받기' 중 하나를 고르고, 고칠 때는 '내가 올린 자료'에서 '고치기'를 눌러요."]],
+  ["자료 올리기 (회원)", ["자료실 위쪽 '자료 올리기'를 누르고 자료 이름, 설명, 썸네일 그림을 넣습니다.", "파일은 여러 개 올릴 수 있고, 프로그램 주소(링크)만 넣어도 돼요.", "'누구나 받기'와 '회원만 받기' 중 하나를 고르고, 고칠 때는 '내가 올린 자료'에서 '고치기'를 눌러요."]],
   ["써 본 기록 남기기 (회원)", ["자료 창 아래 '써 봤어요 남기기'를 눌러 학교급, 학년·교과, 한 줄 소감을 적어요.", "소감은 회원만 보고, 자료실 카드에는 '○개 학교 사용'만 보여요."]],
   ["아이디어함 (누구나·회원)", ["'아이디어 남기기'로 있으면 좋을 도구를 적어요. 회원이 아니어도 로그인만 하면 돼요.", "같은 생각이면 '저도 필요해요'를 눌러요.", "회원은 '제가 만들어 볼게요'로 맡고, 다 만들면 '완성했어요'로 자료와 이어요."]],
   ["회원 공간 (회원)", ["'대화', '화상 회의', '모임 일정', '연수 후기', '공지', '산출물 책자' 탭이 있어요.", "모임 일정에서 '참석하기'를 누르면 참석 명단에 들어가요.", "쪽지는 대화 탭에서 선생님 이름을 눌러 보내요.", "아직 확인하지 않은 것이 있는 탭에는 주황색 NEW가 붙고, 열어 보면 사라져요."]],
   ["운영진 관리 (운영진)", ["가입 신청을 '승인'하고, 역할을 부회장·총무·임원으로 바꿀 수 있어요.", "'명단 복사 (승인 회원)'는 교육청에 낼 명단을 표로 복사해요.", "'실적 복사'와 '이달 소식 카드'로 보고서와 카톡 소식을 만들어요."]],
-  ["이럴 땐 이렇게", ["비밀번호는 따로 없어요. 가입할 때 쓴 구글 계정으로 로그인하면 돼요.", "다른 계정으로 자료를 올렸다면 운영진이 '올린이 바꾸기'로 고쳐 드려요.", "카톡 안에서 열면 로그인이 막혀요. 크롬이나 사파리로 열어 주세요.", "위쪽 '앱으로 설치'를 누르면 휴대폰 홈 화면에 JACE 앱을 둘 수 있어요."]],
+  ["이럴 땐 이렇게", ["비밀번호는 따로 없어요. 가입할 때 쓴 구글 계정으로 로그인하면 돼요.", "다른 계정으로 자료를 올렸다면 운영진이 '올린이 바꾸기'로 고쳐 드려요.", "카톡 안에서 열면 로그인이 막혀요. 크롬이나 사파리로 열어 주세요.", "'앱으로 설치'(휴대폰은 '더보기' 안)를 누르면 휴대폰 홈 화면에 JACE 앱을 둘 수 있어요."]],
 ];
 function openHelp() {
   const demoUrl = location.origin + location.pathname + "?demo";
@@ -2774,8 +2882,9 @@ function recruitClose() { recruitSave(); closeM(); }
 function route() {
   const h = location.hash.replace("#", "");
   if (h === "guide") { view = "about"; render(); openHelp(); return; }
-  view = ["about", "public", "ideas", "members", "mine", "admin"].includes(h) ? h : HOME_VIEW;
+  view = ["about", "public", "ideas", "members", "mine", "admin", "more"].includes(h) ? h : HOME_VIEW;
   render();
+  if (TOPQ) { TOPQ = false; window.scrollTo(0, 0); }
 }
 window.addEventListener("hashchange", route);
 $("#ver").textContent = "· 판 " + APP_VERSION;

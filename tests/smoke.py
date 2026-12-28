@@ -116,16 +116,32 @@ async def guest(b, width):
     check(f"{tag} 자료실: 이번 달 도구 큰 칸", await pg.locator(".mz-feat").count() == 1 and await pg.locator(".mz-h1").count() == 1)
     check(f"{tag} 자료실: 작업대 숫자 4칸", await pg.locator(".mz-bench .mz-cell").count() == 4)
     pb = pg.locator(".mz-pager button")
-    if await pb.count() >= 2:
+    if width > 760 and await pb.count() >= 2:
         await pb.nth(1).click(); await pg.wait_for_timeout(120)
         check(f"{tag} 자료실: 숫자 단추로 도구 바꾸기", await pg.evaluate("FEATI") == 1 and await pg.locator(".mz-pager button.on").count() == 1)
     check(f"{tag} 자료실: 추천이 없으면 아이디어함 칸", await pg.locator(".mz-side .mz-wait").count() == 1)
-    check(f"{tag} 바닥글: PC 안내", "PC에 맞춰" in await pg.inner_text("footer"))
+    check(f"{tag} 바닥글: PC 안내", "PC에서 하면" in await pg.inner_text("footer"))
     check(f"{tag} 앱 설치: 설치 창 이벤트 전에는 단추 숨김", await pg.locator("#instBtn").is_hidden())
+    IB = "#instBtn"
+    if width < 760:
+        await pg.locator(".tabbar a[data-t=more]").click(); await pg.wait_for_timeout(150); IB = "#moreInst"
+        check(f"{tag} 더보기: 손님에게 로그인·가입·사용 안내", all([await pg.locator(".mrow", has_text=x).count() == 1 for x in ["구글 계정으로 로그인", "가입 신청", "사용 안내"]]) and await pg.locator(".mrow", has_text="운영진").count() == 0 and await pg.locator(IB).is_hidden())
     await pg.evaluate("() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__P = 1; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); }"); await pg.wait_for_timeout(80)
-    check(f"{tag} 앱 설치: 단추가 나타남", await pg.locator("#instBtn").is_visible())
-    await pg.click("#instBtn"); await pg.wait_for_timeout(120)
-    check(f"{tag} 앱 설치: 설치 창 띄움", await pg.evaluate("window.__P") == 1 and await pg.locator("#instBtn").is_hidden())
+    check(f"{tag} 앱 설치: 단추가 나타남", await pg.locator(IB).is_visible())
+    await pg.click(IB); await pg.wait_for_timeout(120)
+    check(f"{tag} 앱 설치: 설치 창 띄움", await pg.evaluate("window.__P") == 1 and await pg.locator(IB).is_hidden())
+    if width < 760:
+        await pg.locator(".tabbar a[data-t=public]").click(); await pg.wait_for_timeout(150)
+        check(f"{tag} 아래 단추: 위쪽 메뉴 숨고 단추 5개, 지금 화면 표시", await pg.locator("nav").first.is_hidden() and await pg.locator(".tabbar a").count() == 5 and await pg.locator(".tabbar a[aria-current=page]").get_attribute("data-t") == "public" and await pg.evaluate("view") == "public")
+        check(f"{tag} 자료실: 이달 도구 옆으로 넘기기", await pg.locator(".raillist .railc").count() >= 1 and await pg.locator(".raillist").is_visible())
+        check(f"{tag} 자료실: 찾기 칸은 돋보기를 눌러야 나옴", await pg.locator("#q").is_hidden())
+        await pg.locator(".fopen").click(); await pg.wait_for_timeout(120)
+        check(f"{tag} 글 쓰는 동안 아래 단추 숨김", await pg.locator("#q").is_visible() and await pg.locator(".tabbar").is_hidden())
+        await pg.evaluate("document.activeElement.blur()"); await pg.wait_for_timeout(150)
+        check(f"{tag} 글쓰기를 마치면 아래 단추 다시 보임", await pg.locator(".tabbar").is_visible())
+        lr = await pg.evaluate("() => { const it = allItems()[0], L = Array.from({length: 12}, (_, i) => ({...it, id: 'z' + i, t: '도구' + i})), n = () => listView(L).split('class=\"card app').length - 1; const a = n(); ALLROW = true; const b = n(); ALLROW = false; return [a, b]; }")
+        check(f"{tag} 자료실: 6개만 보이고 더 보기로 모두", lr == [6, 12], str(lr))
+        check(f"{tag} 가로로 넘치지 않음", await pg.evaluate("document.documentElement.scrollWidth") <= width)
     await pg.select_option("#fty", "프로그램"); await pg.wait_for_timeout(150)
     check(f"{tag} 자료 종류 고르기", await pg.locator(".card.app").count() == 1)
     await pg.select_option("#fty", ""); await pg.wait_for_timeout(150)
@@ -152,8 +168,12 @@ async def guest(b, width):
     check(f"{tag} 완성 아이디어에 도구 보기", await pg.locator(".idea.done").get_by_role("button", name="완성된 도구 보기").count() == 1)
     await pg.evaluate("closeM()")
     hb = pg.locator("nav .hlp-btn")
-    na = await pg.locator("nav a[data-v=about]").bounding_box(); hbb = await hb.bounding_box()
-    check(f"{tag} 사용 안내 단추: 메뉴 줄 맨 끝·높이 44 이상", abs((hbb["y"] + hbb["height"] / 2) - (na["y"] + na["height"] / 2)) < 4 and hbb["height"] >= 44 and await pg.evaluate("document.querySelector('nav .nwrap').lastElementChild.classList.contains('hlp-btn')"), f"{na} {hbb}")
+    if width < 760:
+        await pg.locator(".tabbar a[data-t=more]").click(); await pg.wait_for_timeout(120); hb = pg.locator(".mrow", has_text="사용 안내")
+        check(f"{tag} 사용 안내: 더보기 안·높이 44 이상", (await hb.bounding_box())["height"] >= 44)
+    else:
+        na = await pg.locator("nav a[data-v=about]").bounding_box(); hbb = await hb.bounding_box()
+        check(f"{tag} 사용 안내 단추: 메뉴 줄 맨 끝·높이 44 이상", abs((hbb["y"] + hbb["height"] / 2) - (na["y"] + na["height"] / 2)) < 4 and hbb["height"] >= 44 and await pg.evaluate("document.querySelector('nav .nwrap').lastElementChild.classList.contains('hlp-btn')"), f"{na} {hbb}")
     await hb.click(); await pg.wait_for_timeout(150)
     check(f"{tag} 사용 안내 창: 제목과 8개 항목", await pg.locator("#ov.show h2", has_text="JACE 간략 사용법").count() == 1 and await pg.locator(".hlp-list > li").count() == 8)
     check(f"{tag} 사용 안내 창: 미리보기 링크", (await pg.get_attribute(".hlp a.btn", "href") or "").endswith("?demo"))
@@ -204,7 +224,7 @@ async def join_flow(b, width):
     sv = await pg.evaluate("window.__DB.members.new")
     check(f"{tag} 가입: 저장", sv and sv["status"] == "대기" and sv["phone"] == "010-1234-5678" and sv["book"] is True and sv["subject"] == "초등교과전반 및 영재" and sv.get("sido") == "전북특별자치도" and sv.get("schoolCode") == "S1", json.dumps(sv, ensure_ascii=False))
     check(f"{tag} 가입: 승인 대기 표시", "승인 대기 중" in await pg.inner_text("#hright"))
-    check(f"{tag} 가입: 운영진 관리 메뉴 없음", await pg.locator("#navAdmin").is_hidden())
+    check(f"{tag} 가입: 운영진 관리 메뉴 없음", await pg.evaluate("document.querySelector('#navAdmin').style.display === 'none'"))
     check(f"{tag} 가입 흐름 오류 없음", not errs, "; ".join(errs)); await pg.close()
 
 
@@ -212,9 +232,16 @@ async def member(b, width):
     tag = "휴대폰" if width < 500 else "PC"
     db = json.loads(json.dumps(DB0)); db.pop("sign", None)
     pg, errs = await newpage(b, width, {"uid": "m1", "email": "m1@x.kr"}, db=db)
-    check(f"{tag} 회원: 머리말 이름·역할", "가교사 선생님" in await pg.inner_text("#hright") and "자료 올리기" in await pg.inner_text("#hright"))
+    check(f"{tag} 회원: 머리말 이름·역할", await pg.evaluate("document.querySelector('#hright').textContent.includes('가교사 선생님')") and (width < 760 or "자료 올리기" in await pg.inner_text("#hright")))
+    if width < 760:
+        await pg.locator(".tabbar a[data-t=more]").click(); await pg.wait_for_timeout(200); mt = await pg.inner_text("main")
+        check(f"{tag} 더보기: 이름·내 자료·로그아웃, 운영진 칸 없음", all(x in mt for x in ["가교사 선생님", "내가 올린 자료", "자료 올리기", "로그아웃"]) and "운영진 관리" not in mt)
+        await pg.locator(".mrow", has_text="내가 올린 자료").click(); await pg.wait_for_timeout(150)
+        check(f"{tag} 더보기에서 내가 올린 자료로", await pg.evaluate("view") == "mine" and await pg.locator(".tabbar a.on").get_attribute("data-t") == "more")
+        await pg.locator(".tabbar a[data-t=public]").click(); await pg.wait_for_timeout(150)
+        check(f"{tag} 자료실 머리말에 자료 올리기", await pg.locator("#hright .upb").is_visible())
     check(f"{tag} 회원: 대화용 people 기록", await pg.evaluate("JSON.stringify(window.__DB.people && window.__DB.people.m1)") == json.dumps({"n": "가교사", "sc": "달빛중학교", "admin": False, "book": True}, separators=(",", ":"), ensure_ascii=False))
-    check(f"{tag} 회원: 운영진 메뉴 없음", await pg.locator("#navAdmin").is_hidden())
+    check(f"{tag} 회원: 운영진 메뉴 없음", await pg.evaluate("document.querySelector('#navAdmin').style.display === 'none'"))
     await pg.evaluate("go('public');render()"); await pg.wait_for_timeout(200)
     check(f"{tag} 회원: 회원만 자료도 바로 열기 칸 판단", await pg.locator(".card.app").count() == 4)
     for k in ["chat", "meet", "cal", "review", "notice", "book"]:
@@ -293,7 +320,10 @@ async def rep_admin(b, width):
     tag = "휴대폰" if width < 500 else "PC"
     db = json.loads(json.dumps(DB0))
     pg, errs = await newpage(b, width, REP, db=db)
-    check(f"{tag} 대표: 운영진 표시", "대표 계정" in await pg.inner_text("#hright") and await pg.locator("#navAdmin").is_visible())
+    check(f"{tag} 대표: 운영진 표시", await pg.evaluate("document.querySelector('#hright').textContent.includes('대표 계정') && document.querySelector('#navAdmin').style.display !== 'none'"))
+    if width < 760:
+        await pg.locator(".tabbar a[data-t=more]").click(); await pg.wait_for_timeout(200); await pg.locator(".mrow", has_text="운영진 관리").click(); await pg.wait_for_timeout(300)
+        check(f"{tag} 더보기에서 운영진 관리로", await pg.evaluate("view") == "admin")
     await pg.evaluate("pickA('join')"); await pg.wait_for_timeout(100)
     check(f"{tag} 대표: 가입 신청 단추 없음", await pg.get_by_role("button", name="가입 신청서 쓰기").count() == 0)
     # 썸네일 + 여러 파일 올리기
@@ -325,7 +355,7 @@ async def rep_admin(b, width):
     check(f"{tag} 회원 자료 내려받기", sv and sv["n"] > 700 and sv["name"].endswith(".pdf"), str(sv))
     # 운영진 관리
     await pg.evaluate("location.hash='#admin'"); await pg.wait_for_timeout(500)
-    check(f"{tag} 운영진 화면에도 사용 안내 단추", await pg.locator("nav .hlp-btn").is_visible())
+    check(f"{tag} 운영진 화면에도 사용 안내 단추", width < 760 or await pg.locator("nav .hlp-btn").is_visible())
     check(f"{tag} 운영진: 명단 4줄(다른 시·도 표시 포함)", await pg.locator("table.adm tr").count() == 5 and "전남" in await pg.locator("table.adm tr", has_text="남도교사").inner_text())
     check(f"{tag} 운영진: 회장 맨 위", "박회장" in await pg.locator("table.adm tr >> nth=1").inner_text())
     check(f"{tag} 동의서: 서명 현황", "서명 1명 / 전북 승인 회원 2명" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))") and "박회장" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))"))
@@ -394,7 +424,7 @@ async def rep_admin(b, width):
     oc = await pg.evaluate("window.__CALLS.filter(c => c.action === 'setOwner')")
     check(f"{tag} 올린이 바꾸기 보냄", len(oc) == 1 and oc[0]["id"] == "p2" and oc[0]["email"] == "boss@x.kr" and oc[0]["name"] == "박회장" and oc[0]["school"] == "봄초등학교", str(oc))
     await pg.evaluate("() => { const v = JSON.parse(JSON.stringify(window.__DB.members)); onMembersSnap(v); v.z9 = {name: '다새로', school: '바다초등학교', status: '대기', t: 9}; onMembersSnap(v); }"); await pg.wait_for_timeout(120)
-    check(f"{tag} 실시간 가입 알림", "다새로 선생님(바다초등학교)" in (await pg.inner_text("#liveAlert")) and (await pg.inner_text('nav a[data-v=admin] .cnt')) == str(await pg.evaluate("Object.values(ALL).filter(m => m && m.status === '대기').length")))
+    check(f"{tag} 실시간 가입 알림", "다새로 선생님(바다초등학교)" in (await pg.inner_text("#liveAlert")) and (await pg.text_content('nav a[data-v=admin] .cnt')) == str(await pg.evaluate("Object.values(ALL).filter(m => m && m.status === '대기').length")))
     await pg.locator("#liveAlert").get_by_role("button", name="확인하러 가기").click(); await pg.wait_for_timeout(150)
     check(f"{tag} 알림에서 운영진 관리로", await pg.evaluate("view") == "admin" and await pg.locator("#liveAlert").count() == 0)
     await pg.fill("#sbe", "초등교과전반\n체육\n영양"); await pg.get_by_role("button", name="저장", exact=True).click(); await pg.wait_for_timeout(200)
@@ -411,7 +441,7 @@ async def rep_admin(b, width):
     db2 = await pg.evaluate("window.__DB"); await pg.close()
     # 총무가 된 회원은 운영진 관리 가능
     pg, errs = await newpage(b, width, {"uid": "m1", "email": "m1@x.kr"}, db=db2)
-    check(f"{tag} 총무: 운영진 메뉴", await pg.locator("#navAdmin").is_visible())
+    check(f"{tag} 총무: 운영진 메뉴", await pg.evaluate("document.querySelector('#navAdmin').style.display !== 'none'"))
     await pg.evaluate("location.hash='#admin'"); await pg.wait_for_timeout(500)
     check(f"{tag} 총무: 명단 열림", await pg.locator("table.adm tr").count() == 5)
     check(f"{tag} 총무 오류 없음", not errs, "; ".join(errs)); await pg.close()
@@ -428,7 +458,7 @@ async def demo(b, width):
     await pg.evaluate("go('public');render()"); await pg.wait_for_timeout(150)
     check(f"{tag} 미리보기: 이달의 추천 도구와 판 번호", "줄넘기" in await pg.inner_text(".mz-side .mz-rec") and await pg.locator(".card.app .mz-ver").count() >= 2 and await pg.locator(".card.app .mz-why").count() >= 2)
     await pg.evaluate("location.hash='#ideas'"); await pg.wait_for_timeout(150)
-    await pg.locator("nav .hlp-btn").click(); await pg.wait_for_timeout(100)
+    await pg.evaluate("openHelp()"); await pg.wait_for_timeout(100)
     check(f"{tag} 미리보기 안에서는 미리보기 링크 숨김", await pg.locator(".hlp a.btn").count() == 0)
     await pg.evaluate("closeM();login()"); await pg.wait_for_timeout(100)
     check(f"{tag} 미리보기: 로그인 막음", "둘러보기만" in await pg.inner_text("#toast"))
