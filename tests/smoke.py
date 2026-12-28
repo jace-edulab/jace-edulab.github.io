@@ -67,7 +67,7 @@ function __get(p){{return p.split("/").reduce((o,k)=>o==null?undefined:o[k],wind
 function __set(p,v){{const ks=p.split("/");let o=window.__DB;ks.slice(0,-1).forEach(k=>{{o[k]=o[k]||{{}};o=o[k]}});o[ks[ks.length-1]]=v}}
 const __ref=p=>({{get:async()=>({{val:()=>{{const v=__get(p);return v===undefined?null:JSON.parse(JSON.stringify(v))}}}}),set:async v=>__set(p,JSON.parse(JSON.stringify(v))),on(){{}},off(){{}},remove:async()=>{{}},update:async()=>{{}},orderByChild(){{return this}},limitToLast(){{return this}},push:async()=>{{}},onDisconnect(){{return{{update:async()=>{{}},remove:async()=>{{}}}}}}}});
 window.firebase={{initializeApp(){{}},auth:Object.assign(()=>__A,{{Auth:{{Persistence:{{LOCAL:1}}}},GoogleAuthProvider:function(){{}}}}),database:Object.assign(()=>({{ref:__ref}}),{{ServerValue:{{TIMESTAMP:0}}}})}};
-const __R={{upload:{{ok:true,id:"new1"}},addFile:{{ok:true,n:2}},updateItem:{{ok:true}},getFile:{{ok:true,name:"시험.pdf",mime:"application/pdf",b64:"{B64}"}},public:{json.dumps(PUBLIC, ensure_ascii=False)},memberData:{json.dumps(MD, ensure_ascii=False)},adminData:{{ok:true,log:[{{at:"2026-11-19 10:00",n:"가교사",t:"점퍼스"}}],sheetUrl:"#"}}}};
+const __R={{upload:{{ok:true,id:"new1"}},addFile:{{ok:true,n:2}},orderFiles:{{ok:true}},updateItem:{{ok:true}},getFile:{{ok:true,name:"시험.pdf",mime:"application/pdf",b64:"{B64}"}},public:{json.dumps(PUBLIC, ensure_ascii=False)},memberData:{json.dumps(MD, ensure_ascii=False)},adminData:{{ok:true,log:[{{at:"2026-11-19 10:00",n:"가교사",t:"점퍼스"}}],sheetUrl:"#"}}}};
 window.fetch=async(url,opt)=>{{let b={{ok:true}};
  if(String(url).includes("school.invalid")) b={{ok:true,list:[{{code:"S1",name:"햇살초등학교",kind:"초등학교",sido:"전북특별자치도",addr:"전북 가상시 햇살로 1"}},{{code:"S2",name:"햇살중학교",kind:"중학교",sido:"전라남도",addr:"전남 가상군 햇살길 2"}}]}};
  else if(String(url).includes("files/pack/")) return new Response(new Blob(["img"],{{type:"image/jpeg"}}),{{status:200}});
@@ -348,14 +348,30 @@ async def rep_admin(b, width):
     up = [c for c in calls if c["a"] == "upload"]; adds = [c for c in calls if c["a"] == "addFile"]
     check(f"{tag} 올리기(썸네일 + 파일 3개)", len(up) == 1 and up[0]["more"] == 2 and up[0]["th"] and len(adds) == 2 and adds[-1]["last"], str(calls)[:300])
     await pg.evaluate("() => { window.__CALLS = []; closeM(); openUpload('p4'); }"); await pg.wait_for_timeout(200)
-    check(f"{tag} 고치기 창에 지금 파일 2개", await pg.locator(".curf .urm").count() == 2)
-    await pg.locator(".curf .urm input").first.check()
+    check(f"{tag} 고치기 창에 지금 파일 2개", await pg.locator("#uflist .ufrow").count() == 2)
+    await pg.locator("#uflist .dropb").first.click()
+    check(f"{tag} 고치기: 뺄 파일 표시", await pg.locator("#uflist .ufrow.rm").count() == 1)
     await pg.set_input_files("#uf", [{"name": "new.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 x"}])
     await pg.check("#c1"); await pg.check("#c2")
     await pg.evaluate("() => { sendUpload(); }"); await pg.wait_for_timeout(1500)
     calls = await pg.evaluate("window.__CALLS.map(c => ({a: c.action, edit: c.edit && {rm: c.edit.removeIdx, add: c.edit.addCount}, name: c.name}))")
     upd = [c for c in calls if c["a"] == "updateItem"]; adds = [c for c in calls if c["a"] == "addFile"]
     check(f"{tag} 고치기: 파일 빼고 더하기", upd and upd[0]["edit"] == {"rm": [0], "add": 1} and len(adds) == 1, str(calls)[:200])
+    check(f"{tag} 고치기: 순서가 그대로면 순서 요청 없음", not [c for c in calls if c["a"] == "orderFiles"])
+    # 순서 바꾸기: [A, B] 에 새 파일을 더해 맨 위로 → 새 파일, B, A
+    nm = await pg.evaluate("() => { window.__CALLS = []; closeM(); openUpload('p4'); return UFL.map(x => x.n); }"); await pg.wait_for_timeout(200)
+    await pg.set_input_files("#uf", [{"name": "new.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 x"}])
+    await pg.locator("#uflist .ufrow").nth(0).locator(".dn").click(); await pg.locator("#uflist .ufrow").nth(2).locator(".up").click(); await pg.locator("#uflist .ufrow").nth(1).locator(".up").click()
+    got = [x.strip() for x in await pg.locator("#uflist .nm").all_inner_texts()]
+    check(f"{tag} 순서 바꾸기: 새 파일을 맨 위로", got == ["new.pdf", nm[1], nm[0]], str(got))
+    check(f"{tag} 순서 바꾸기: 누르기 쉬운 크기, 가로로 넘치지 않음", (await pg.locator("#uflist .up").nth(1).bounding_box())["height"] >= 36 and await pg.evaluate("document.querySelector('#modal').scrollWidth <= document.querySelector('#modal').clientWidth"))
+    lk = await pg.evaluate("() => { const L = document.querySelector('#ulinks'); L.innerHTML = linkInRow({label: '가', url: 'https://a.kr'}) + linkInRow({label: '나', url: 'https://b.kr'}); L.lastElementChild.querySelector('.up').click(); return readLinks().text; }")
+    check(f"{tag} 순서 바꾸기: 링크", lk == "나 | https://b.kr\n가 | https://a.kr", lk)
+    await pg.check("#c1"); await pg.check("#c2"); await pg.evaluate("() => { sendUpload(); }"); await pg.wait_for_timeout(1500)
+    od = await pg.evaluate("window.__CALLS.filter(c => /updateItem|addFile|orderFiles/.test(c.action)).map(c => [c.action, c.order || null])")
+    check(f"{tag} 순서 바꾸기: 파일을 다 올린 뒤 순서 보냄", od == [["updateItem", None], ["addFile", None], ["orderFiles", [2, 1, 0]]], str(od))
+    ot = await pg.evaluate("""async () => { const k = __R.orderFiles; __R.orderFiles = { ok: false, error: '알 수 없는 요청: orderFiles' }; openUpload('p4'); fileMove(0, 1); document.querySelector('#c1').checked = document.querySelector('#c2').checked = true; await sendUpload(); __R.orderFiles = k; return document.querySelector('#toast').textContent; }""")
+    check(f"{tag} 순서 바꾸기: 옛 서버면 이유를 알림", "서버 파일을 새 판으로" in ot, ot)
     await pg.evaluate("() => { closeM(); window.__saved = null; window.saveBlob = (bytes, name) => { window.__saved = { n: bytes.length, name }; }; }")
     await pg.evaluate("() => { getFile('p1'); }"); await pg.wait_for_timeout(2500)
     sv = await pg.evaluate("window.__saved")

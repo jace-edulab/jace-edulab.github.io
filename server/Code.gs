@@ -11,7 +11,7 @@
  * 서버는 로그인한 선생님의 토큰으로 그 선생님 회원 기록만 읽어 회원·운영진인지 확인합니다.
  */
 
-var APP_VERSION = '2.22.2';   // 판 번호: index.html 의 APP_VERSION 과 늘 같게
+var APP_VERSION = '2.23.0';   // 판 번호: index.html 의 APP_VERSION 과 늘 같게
 var FIREBASE_API_KEY = 'AIzaSyD_t8_g2A21ELTB91s6X0xwCd_3CCZ3Sms';
 var FIREBASE_DB_URL = 'https://jace-edulab-default-rtdb.asia-southeast1.firebasedatabase.app';
 var ADMIN_EMAILS = ['jace.edulab@gmail.com'];       // 대표 계정: 가입 없이 운영진
@@ -185,6 +185,7 @@ function doPost(e) {
       case 'upload': needMember_(u); r = upload_(u, req); break;
       case 'updateItem': needMember_(u); r = updateItem_(u, req); break;
       case 'addFile': needMember_(u); r = addFile_(u, req); break;
+      case 'orderFiles': needMember_(u); r = orderFiles_(u, req); break;
       case 'uploadMs': needMember_(u); r = uploadMs_(u, req); break;
       case 'removeMs': needMember_(u); r = removeMs_(u, req); break;
       case 'reviewMs': needAdmin_(u); r = reviewMs_(req); break;
@@ -343,6 +344,19 @@ function addFile_(u, req) {
   var patch = {}; setFiles_(patch, fl); update_('자료', r, patch);
   if (req.last) refreshSite_();
   return { n: fl.length };
+}
+
+/* 파일 순서 바꾸기: order 는 지금 순서의 번호를 새 순서대로 적은 것 (예: [2,0,1]) */
+function orderFiles_(u, req) {
+  var r = find_('자료', 'id', req.id);
+  if (!r) throw new Error('자료를 찾지 못했습니다.');
+  if (!canEdit_(u, r)) throw new Error('올린 선생님이나 운영진만 순서를 바꿀 수 있습니다.');
+  var fl = files_(r), o = (req.order || []).map(Number), seen = {};
+  var ok = o.length === fl.length && o.every(function (i) { if (!fl[i] || seen[i]) return false; seen[i] = true; return true; });
+  if (!ok) throw new Error('그사이 파일이 바뀌었어요. 새로 고침 뒤 다시 해 주세요.');
+  var patch = {}; setFiles_(patch, o.map(function (i) { return fl[i]; })); update_('자료', r, patch);
+  refreshSite_();
+  return {};
 }
 
 function canEdit_(u, r) { return u.admin || r['올린이메일'] === u.email; }

@@ -179,10 +179,13 @@ footer{text-align:center;font-size:12.5px;color:var(--sub);padding:20px}
 .posrow{display:flex;gap:8px}.posrow select{flex:0 0 46%;min-width:0}.posrow input{flex:1;min-width:0}
 footer .ver{color:#b0b8c5}
 .uflist{display:flex;flex-direction:column;gap:6px;margin-top:8px;text-align:left}.ufrow{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px}.ufrow .ext{flex:0 0 40px;height:28px;border-radius:7px;background:#eef3fb;color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:10px}.ufrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.ufrow small{color:var(--sub);font-size:12px}
-.curf .urm{margin:4px 0 0;justify-content:flex-start;text-align:left;font-size:13.5px}
-.lrow{display:flex;gap:6px;margin-top:6px}.lrow .ll{flex:0 0 38%}.lrow .lu{flex:1;min-width:0}.lrow .btn{flex:0 0 auto}
+.thpick>div:last-child{min-width:0;flex:1}.thpick input[type=file],.drop input[type=file]{max-width:100%}.ufrow .nm{white-space:normal!important;line-height:1.4}
+.ufrow.rm .nm{text-decoration:line-through;color:var(--sub)}.ufrow small{white-space:nowrap}
+.ordb{display:inline-flex;gap:4px;flex:none}.ordb .btn,.dropb{min-width:36px;min-height:36px;display:inline-grid;place-items:center;padding:0 8px}
+.ufrow:first-child .up,.ufrow:last-child .dn,.lrow:first-child .up,.lrow:last-child .dn{opacity:.3;pointer-events:none}.lrow:only-child .ordb{display:none}
+@media(max-width:520px){.ufrow{flex-wrap:wrap;justify-content:flex-end}.ufrow .nm{flex:1 1 calc(100% - 56px)!important;white-space:normal!important}.ufrow small{margin-right:auto}}
+.lrow{display:flex;gap:6px;margin-top:6px}.lrow .ll{flex:0 0 38%;min-width:0}.lrow .lu{flex:1;min-width:0}.lrow .btn{flex:0 0 auto}
 @media(max-width:520px){.lrow{flex-wrap:wrap}.lrow .ll{flex:1 1 100%}}
-.curf{background:#f6f7f9;border-radius:8px;padding:8px 10px;margin-bottom:10px;color:var(--text)}
 .subtabs .tabedit{margin-left:auto;border:1px dashed var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:13px;color:var(--sub)}
 .tord .trow{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#fff}
 .tord .tn{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;display:grid;place-items:center}
@@ -713,7 +716,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.22.2";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.23.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -1526,7 +1529,7 @@ function openUpload(editId) {
   THUMB = null;
   const E = editId ? (MD ? MD.items.find(x => x.id === editId) : null) : null;
   if (editId && !E) return toast("자료를 찾지 못했어요. 새로 고침 뒤 다시 해 주세요");
-  EDIT = E; UPF = [];
+  EDIT = E; UFL = E ? filesOf(E).map((n, i) => ({ i, n })) : [];
   const on = (arr, x) => E && (arr || []).includes(x) ? " on" : "";
   const pick = (list, name) => list.map(x => `<button type="button" class="chip${on(name === "g" ? E && E.g : E && E.a, x)}" data-${name}="${esc(x)}" onclick="this.classList.toggle('on')">${esc(x)}</button>`).join("");
   const LK = E ? linksOf(E) : [];
@@ -1541,7 +1544,7 @@ function openUpload(editId) {
     <label for="usrc">참고한 자료 (있으면)</label><input type="text" id="usrc" placeholder="예: OO 출판사 지도서, 유튜브 'OO 채널' 영상" value="${E ? esc(E.src || "") : ""}">
     <div class="r2"><div><label for="uty">자료 종류</label><select id="uty">${CFG.types.map(t => `<option${E && E.ty === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
     <div><label for="uver">판 번호 (적고 싶을 때만)</label><input type="text" id="uver" maxlength="12" placeholder="예: v1.2" value="${E ? esc(E.ver || "") : ""}"></div></div>
-    <label>파일과 링크 (둘 중 하나, 또는 둘 다)</label><div class="drop">${E && filesOf(E).length ? `<div class="curf"><b>지금 파일 ${filesOf(E).length}개</b> (뺄 파일에 체크)${filesOf(E).map((fn, i) => `<label class="check urm"><input type="checkbox" data-i="${i}"> ${esc(fn)}</label>`).join("")}</div>` : ""}<input type="file" id="uf" multiple onchange="pickFiles(this)"><div class="uflist" id="uflist"></div><div class="sheetnote" style="margin:4px 0 0">파일은 여러 개 고를 수 있어요(하나에 20MB까지). 다시 고르면 목록에 더해져요.</div><div style="margin-top:8px">링크 (웹 프로그램·유튜브 주소 등, 첫 링크가 카드의 [바로 열기]가 돼요)</div><div id="ulinks">${LK.length ? LK.map(l => linkInRow(l)).join("") : linkInRow()}</div><button type="button" class="btn mini" style="margin-top:6px" onclick="addLinkRow()">+ 링크 추가</button></div>
+    <label>파일과 링크 (둘 중 하나, 또는 둘 다)</label><div class="drop"><input type="file" id="uf" multiple onchange="pickFiles(this)"><div class="uflist" id="uflist"></div><div class="sheetnote" style="margin:4px 0 0">파일은 여러 개 고를 수 있어요(하나에 20MB까지). 다시 고르면 목록에 더해져요. 두 개 이상이면 화살표로 순서를 바꿀 수 있어요.</div><div style="margin-top:8px">링크 (웹 프로그램·유튜브 주소 등, 첫 링크가 카드의 [바로 열기]가 돼요)</div><div id="ulinks">${LK.length ? LK.map(l => linkInRow(l)).join("") : linkInRow()}</div><button type="button" class="btn mini" style="margin-top:6px" onclick="addLinkRow()">+ 링크 추가</button></div>
     <label>누가 내려받을 수 있나요?</label><div class="radio">
      <label><input type="radio" name="sc" value="공개"${E && E.m ? "" : " checked"}>누구나 받기<small>로그인 없이 누구나 내려받아요</small></label>
      <label><input type="radio" name="sc" value="회원"${E && E.m ? " checked" : ""}>회원만 받기<small>목록은 누구나 보고, 내려받기는 회원만</small></label></div>
@@ -1549,9 +1552,17 @@ function openUpload(editId) {
     <label class="check"><input type="checkbox" id="c2"> 교과서·출판사 자료 등 다른 사람의 저작물 원본이 아닙니다.</label>
    </div><div class="err" id="uerr"></div>
    <div class="mfoot"><button class="btn" onclick="closeM()">취소</button><button class="btn primary" onclick="sendUpload()">${E ? "고치기" : "올리기"}</button></div>`);
+  paintFiles();
+}
+/* 순서 바꾸기 화살표 (첫 줄의 위, 끝 줄의 아래는 흐리게 — CSS) */
+const ordBtns = (up, dn, what) => `<span class="ordb"><button type="button" class="btn mini up" onclick="${up}" aria-label="${what} 위로">${ARW("M6 15l6-6 6 6")}</button><button type="button" class="btn mini dn" onclick="${dn}" aria-label="${what} 아래로">${ARW("M6 9l6 6 6-6")}</button></span>`;
+const ARW = d => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function linkMove(b, d) {
+  const row = b.closest(".lrow"), to = d < 0 ? row.previousElementSibling : row.nextElementSibling; if (!to) return;
+  d < 0 ? to.before(row) : to.after(row); b.focus();
 }
 function linkInRow(l) {
-  return `<div class="lrow"><input type="text" class="ll" placeholder="설명 (예: 설치 방법 영상)" value="${l ? esc(l.label) : ""}"><input type="text" class="lu" placeholder="https://" value="${l ? esc(l.url) : ""}"><button type="button" class="btn mini" onclick="this.parentElement.remove()" aria-label="이 링크 빼기">×</button></div>`;
+  return `<div class="lrow"><input type="text" class="ll" placeholder="설명 (예: 설치 방법 영상)" value="${l ? esc(l.label) : ""}"><input type="text" class="lu" placeholder="https://" value="${l ? esc(l.url) : ""}">${ordBtns("linkMove(this,-1)", "linkMove(this,1)", "이 링크")}<button type="button" class="btn mini" onclick="this.parentElement.remove()" aria-label="이 링크 빼기">×</button></div>`;
 }
 function addLinkRow() { $("#ulinks").insertAdjacentHTML("beforeend", linkInRow()); const r = $("#ulinks").lastElementChild; r && r.querySelector(".ll").focus(); }
 function readLinks() {
@@ -1560,22 +1571,34 @@ function readLinks() {
   if (bad) return { err: bad.url ? "링크 주소는 https:// 로 시작해야 해요." : "설명만 있고 주소가 빈 링크가 있어요." };
   return { text: rows.map(x => x.label ? `${x.label} | ${x.url}` : x.url).join("\n") };
 }
-let UPF = [];
+/* 파일 목록: 이미 올린 파일 { i: 서버 순서, n: 이름, rm: 뺄 것 } 과 새로 고른 파일 { f } 를 한 줄로 섞어 순서를 정한다 */
+let UFL = [];
 function pickFiles(inp) {
-  for (const f of inp.files) if (!UPF.some(x => x.name === f.name && x.size === f.size)) UPF.push(f);
+  for (const f of inp.files) if (!UFL.some(x => x.f && x.f.name === f.name && x.f.size === f.size)) UFL.push({ f });
   inp.value = ""; paintFiles();
 }
+function fileMove(i, d) {
+  const k = i + d; if (k < 0 || k >= UFL.length) return;
+  [UFL[i], UFL[k]] = [UFL[k], UFL[i]]; paintFiles();
+  const row = document.querySelectorAll("#uflist .ufrow")[k], b = row && (row.querySelector(d < 0 ? ".up" : ".dn")); if (b) b.focus();
+}
+function fileDrop(i) { const x = UFL[i]; if (x.f) UFL.splice(i, 1); else x.rm = !x.rm; paintFiles(); }
 function paintFiles() {
   const el = $("#uflist"); if (!el) return;
-  el.innerHTML = UPF.map((f, i) => `<div class="ufrow"><span class="ext">${esc(extOf(f.name))}</span><span class="nm">${esc(f.name)}</span><small>${mb(f.size)}</small><button type="button" class="btn mini" onclick="UPF.splice(${i},1);paintFiles()" aria-label="이 파일 빼기">×</button></div>`).join("");
+  el.innerHTML = UFL.map((x, i) => { const n = x.f ? x.f.name : x.n; return `<div class="ufrow${x.rm ? " rm" : ""}"><span class="ext">${esc(extOf(n))}</span><span class="nm">${esc(n)}</span><small>${x.f ? (EDIT ? "새 파일 · " : "") + mb(x.f.size) : x.rm ? "뺄 파일" : ""}</small>${UFL.length > 1 ? ordBtns(`fileMove(${i},-1)`, `fileMove(${i},1)`, "이 파일") : ""}<button type="button" class="btn mini dropb" onclick="fileDrop(${i})" aria-label="${x.rm ? "빼지 않기" : "이 파일 빼기"}">${x.rm ? "되돌리기" : "×"}</button></div>`; }).join("");
+}
+/* 서버에 놓인 순서(남긴 옛 파일 → 새 파일)를 화면에서 정한 순서로 바꾸는 번호. 이미 같으면 null */
+function fileOrder() {
+  const want = UFL.filter(x => !x.rm), now = want.filter(x => !x.f).sort((a, b) => a.i - b.i).concat(want.filter(x => x.f));
+  const o = want.map(x => now.indexOf(x)); return o.some((v, k) => v !== k) ? o : null;
 }
 async function sendUpload() {
   const t = $("#ut").value.trim(), d = $("#ud").value.trim(), err = $("#uerr");
   const g = [...document.querySelectorAll("#ug .chip.on")].map(b => b.dataset.g), a = [...document.querySelectorAll("#ua .chip.on")].map(b => b.dataset.a);
-  const files = UPF.slice(), LR = readLinks(); if (LR.err) return err.textContent = LR.err; const link = LR.text;
+  const files = UFL.filter(x => x.f).map(x => x.f), LR = readLinks(); if (LR.err) return err.textContent = LR.err; const link = LR.text;
   if (!t) return err.textContent = "자료 이름을 적어 주세요.";
   if (!g.length || !a.length) return err.textContent = "학교급과 교과를 하나 이상 골라 주세요.";
-  const removeIdx = [...document.querySelectorAll(".urm input:checked")].map(x => +x.dataset.i);
+  const removeIdx = UFL.filter(x => x.rm).map(x => x.i).sort((a, b) => a - b), order = EDIT ? fileOrder() : null;
   const keepN = EDIT ? filesOf(EDIT).length - removeIdx.length : 0;
   if (!files.length && !link && !keepN) return err.textContent = "파일을 고르거나 링크를 적어 주세요.";
   const big = files.find(f => f.size > 20 * 1024 * 1024);
@@ -1601,11 +1624,13 @@ async function sendUpload() {
       step(N - rest.length + k + 1);
       await api("addFile", Object.assign({ id, last: k === rest.length - 1 }, await fileBody(rest[k])));
     }
-    UPF = [];
+    let ordErr = "";
+    if (order) { try { busy(true, "순서 바꾸는 중…"); await api("orderFiles", { id, order }); } catch (e) { ordErr = /알 수 없는 요청/.test(e.message) ? "나머지는 고쳤어요. 파일 순서를 바꾸려면 서버 파일을 새 판으로 바꿔야 해요" : "나머지는 고쳤는데 파일 순서는 바꾸지 못했어요: " + e.message; } }
+    UFL = [];
     if (EDIT) {
       const back = view;
       closeM(); await reloadAll(true); if (back !== view) { go(back); render(); }
-      toast("자료를 고쳤습니다");
+      toast(ordErr || "자료를 고쳤습니다");
       return;
     }
     closeM(); go("public");
