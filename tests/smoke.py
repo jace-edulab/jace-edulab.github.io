@@ -366,6 +366,14 @@ async def rep_admin(b, width):
     check(f"{tag} 운영진: 명단 4줄(다른 시·도 표시 포함)", await pg.locator("table.adm tr").count() == 5 and "전남" in await pg.locator("table.adm tr", has_text="남도교사").inner_text())
     check(f"{tag} 운영진: 회장 맨 위", "박회장" in await pg.locator("table.adm tr >> nth=1").inner_text())
     check(f"{tag} 동의서: 서명 현황", "서명 1명 / 전북 승인 회원 2명" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))") and "박회장" in await pg.inner_text(".panel:has(h3:text('개인정보 동의서'))"))
+    # 다른 탭에 있을 때 실시간 명단(ALL)이 먼저 차도, 운영진 관리로 들어가면 서명을 읽어야 한다
+    sg = await pg.evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = [], txt = () => { const e = [...document.querySelectorAll('.panel')].find(x => x.textContent.includes('개인정보 동의서 (서식 4)')); return e ? e.textContent : ''; }, keep = ALL;
+      if (window.admReset || typeof admReset === 'function') admReset(); else SIGNS = {};
+      go('public'); render(); onMembersSnap(keep); go('admin'); render(); out.push(/서명 0명/.test(txt())); await w(400); out.push(txt().includes('서명 1명'));
+      const o = firebase.database; admReset(); go('public'); render(); firebase.database = () => ({ ref: p => p === 'sign' ? { get: async () => { throw new Error('x'); }, on() {}, off() {} } : o().ref(p) });
+      go('admin'); render(); await w(400); out.push(txt().includes('읽지 못했어요') && !txt().includes('서명하지 않은 선생님')); firebase.database = o;
+      document.querySelector('#signPanel button').click(); await w(200); out.push(txt().includes('서명 1명')); render(); return out; }""")
+    check(f"{tag} 동의서: 다른 탭에서 넘어와도 서명 수가 맞고, 못 읽으면 0명 대신 다시 읽기", sg == [False, True, True, True], str(sg))
     await pg.evaluate("() => { window.__W = 0; window.open = () => { window.__W++; return null; }; window.print = () => { window.__W++; }; }")
     await pg.evaluate("() => { const c = document.createElement('canvas'); c.width = 200; c.height = 80; const g = c.getContext('2d'); g.lineWidth = 5; g.beginPath(); g.moveTo(10, 60); g.lineTo(80, 10); g.lineTo(110, 70); g.lineTo(190, 20); g.stroke(); SIGNS.m1.img = c.toDataURL('image/png'); }")
     await pg.get_by_role("button", name="동의서 만들기 (PDF)").click(); await pg.wait_for_timeout(900)

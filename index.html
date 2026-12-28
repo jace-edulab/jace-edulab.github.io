@@ -713,7 +713,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.22.1";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.22.2";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -785,7 +785,7 @@ async function login() {
     if (e.code !== "auth/popup-closed-by-user") toast("로그인하지 못했어요: " + (e.message || e.code));
   }
 }
-async function logout() { MYSIGN = undefined; chatStop(); clearCache(); await AUTH.signOut(); ME = null; MD = null; AD = null; if (["mine", "admin"].includes(view)) go("about"); render(); }
+async function logout() { MYSIGN = undefined; admReset(); chatStop(); clearCache(); await AUTH.signOut(); ME = null; MD = null; AD = null; if (["mine", "admin"].includes(view)) go("about"); render(); }
 
 /* ===== 서버 호출 ===== */
 const apiReady = () => API_URL && !API_URL.startsWith("__");
@@ -828,9 +828,10 @@ async function loadAdmin() {
     try { USEDALL = (await firebase.database().ref("used").get()).val() || {}; } catch (e) { USEDALL = {}; }
     if (!REV.length) { try { const o = (await firebase.database().ref("reviews").get()).val() || {}; REVA = Object.keys(o).map(k => Object.assign({ id: k }, o[k])); } catch (e) {} }
     await loadIdeas();
-    try { SIGNS = (await rtRef("sign").get()).val() || {}; } catch (e) { SIGNS = {}; }
+    await loadSigns();
   }
   if (apiReady()) { try { AD = await api("adminData"); } catch (e) { AD = { log: [], sheetUrl: "" }; } } else AD = { log: [], sheetUrl: "" };
+  ADMOK = true;
 }
 async function reloadAll(fresh = true) { await loadPublic(fresh); if (isMember()) await loadMember(); if (isAdmin() && view === "admin") await loadAdmin(); render(); }
 
@@ -866,7 +867,7 @@ async function refreshMe() {
 AUTH.onAuthStateChanged(async user => {
   if (DEMO) { authReady = true; ME = null; render(); return; }
   authReady = true;
-  if (!user) { MYSIGN = undefined; chatStop(); liveStop(); ME = null; MD = null; MINE = null; ALL = null; render(); loadSeen().then(navBadges); return; }
+  if (!user) { MYSIGN = undefined; admReset(); chatStop(); liveStop(); ME = null; MD = null; MINE = null; ALL = null; render(); loadSeen().then(navBadges); return; }
   const c = readCache(user.uid);
   if (c && c.ME) { ME = c.ME; MD = c.MD; render(); }
   try {
@@ -1226,7 +1227,8 @@ function render() {
   else if (view === "admin") {
     if (!isAdmin()) { go("public"); return render(); }
     m.innerHTML = adminView();
-    if (!ALL) loadAdmin().then(render).catch(e => toast("명단을 불러오지 못했어요: " + e.message));
+    // 회원 명단(ALL)은 실시간 알림이 먼저 채울 수 있으므로, 나머지를 다 읽었는지는 ADMOK 로 따로 본다
+    if (!ADMOK && !ADMBUSY) { ADMBUSY = true; loadAdmin().then(() => { ADMBUSY = false; if (view === "admin" && !ov.classList.contains("show")) render(); }).catch(e => { ADMBUSY = false; toast("명단을 불러오지 못했어요: " + e.message); }); }
   }
   labelTables();
   if (isPhone()) { const t = document.querySelector(".subtabs"), o = t && t.querySelector(".on"); if (o) t.scrollLeft = o.offsetLeft - t.offsetLeft - 60; }
@@ -2529,14 +2531,27 @@ async function packThumbs() {
 
 /* ===== 개인정보 동의서(서식 4) 화면 서명 ===== */
 let MYSIGN, SIGNS = {}, SGDRAW = false;
+let SIGNST = "", SIGNOFF = null, ADMOK = false, ADMBUSY = false;   // SIGNST: "" 읽는 중 · "ok" 읽음 · "err" 못 읽음
+/* 서명 모음: 한 번 읽고, 그 뒤로는 새 서명이 들어오면 바로 반영 */
+async function loadSigns() {
+  try { SIGNS = (await rtRef("sign").get()).val() || {}; SIGNST = "ok"; } catch (e) { if (SIGNST !== "ok") SIGNST = "err"; }
+  if (!SIGNOFF && SIGNST === "ok") {
+    const rf = rtRef("sign"), fn = sn => { SIGNS = sn.val() || {}; SIGNST = "ok"; signPaint(); };
+    SIGNOFF = () => rf.off("value", fn); rf.on("value", fn, () => { SIGNOFF = null; });
+  }
+  signPaint();
+}
+function signPaint() { const el = $("#signPanel"); if (el) el.outerHTML = signPanel(); }
+function admReset() { if (SIGNOFF) { try { SIGNOFF(); } catch (e) {} } SIGNOFF = null; SIGNS = {}; SIGNST = ""; ADMOK = false; ADMBUSY = false; }
 const SIGN_TEXT = `<p>○ 수집·이용 목적: 연구활동비 지원, 활동 안내, 사진 자료 제공 등</p><p>○ 수집 항목: 소속, 성명, 휴대전화번호, 통장계좌 정보, 사진 자료 제공</p><p>○ 보유 및 이용 기간: 교육학습공동체 자료 보존 명시 기간까지</p><p>○ 동의를 거부할 권리가 있으며 거부 시 연구활동비 지원이 제한될 수 있음.</p><p>※ 수집한 개인정보는 정보주체의 동의 없이 수집한 목적 외로 사용하거나 제3자에게 제공되지 않으며 보유 및 이용 기간 만료 이후에는 파기합니다.</p>`;
 async function loadMySign() {
   if (DEMO || !rtOK() || !MINE || !AUTH.currentUser) { MYSIGN = null; return; }
-  try { MYSIGN = (await rtRef("sign/" + AUTH.currentUser.uid).get()).val() || null; } catch (e) { MYSIGN = null; }
+  try { MYSIGN = (await rtRef("sign/" + AUTH.currentUser.uid).get()).val() || null; } catch (e) { setTimeout(() => { if (MYSIGN === 0) { MYSIGN = undefined; if (view === "members" || view === "more") render(); } }, 10000); }   // 못 읽었으면 잠시 뒤 다시
 }
 function signBox() {
   if (!MINE || !ME || !ME.member || DEMO || !isJB(MINE)) return "";   // 교육청 서류라 전북 회원만
-  if (MYSIGN === undefined) { MYSIGN = null; loadMySign().then(() => { if (view === "members" || view === "more") render(); }); return ""; }
+  if (MYSIGN === 0) return "";   // 서명했는지 확인하는 중
+  if (MYSIGN === undefined) { MYSIGN = 0; loadMySign().then(() => { if (view === "members" || view === "more") render(); }); return ""; }
   if (MYSIGN) return `<div class="mz-box sign done"><h2>개인정보 동의서</h2><p>${MYSIGN.ok ? "동의함" : "동의하지 않음"}으로 서명했어요 (${esc(new Date(MYSIGN.t).toLocaleDateString("ko-KR"))})</p><button class="mz-lnk" onclick="openSign()">다시 서명하기</button></div>`;
   return `<div class="mz-box sign"><h2>개인정보 동의서 서명</h2><p>교육학습공동체 신청 서류(서식 4)에 들어갈 서명이에요. 화면에 한 번만 서명해 주세요.</p><button class="mz-lnk strong" onclick="openSign()">서명하러 가기</button></div>`;
 }
@@ -2586,8 +2601,9 @@ async function sendSign() {
 const signRows = () => rowsSorted().filter(r => r.status === "승인" && isJB(r));
 function signPanel() {
   if (!rtOK()) return "";
+  if (SIGNST !== "ok") return `<div class="panel" id="signPanel"><h3>개인정보 동의서 (서식 4)</h3>${SIGNST === "err" ? `<p style="margin:0 0 8px;font-size:14px;color:var(--sub)">서명 목록을 읽지 못했어요. 저장된 서명은 그대로 있어요.</p><button class="btn mini ok" onclick="SIGNST='';signPaint();loadSigns()">다시 읽기</button>` : `<p style="margin:0;font-size:14px;color:var(--sub)">서명 목록을 읽는 중…</p>`}</div>`;
   const rows = signRows(), done = rows.filter(r => SIGNS[r.uid]), left = rows.filter(r => !SIGNS[r.uid]);
-  return `<div class="panel"><h3>개인정보 동의서 (서식 4)</h3><div class="adm-top"><span class="cnt2">서명 <b>${done.length}</b>명 / 전북 승인 회원 ${rows.length}명</span><span class="sp"></span><button class="btn mini ok" onclick="openSignSheet()">동의서 만들기 (PDF)</button></div>
+  return `<div class="panel" id="signPanel"><h3>개인정보 동의서 (서식 4)</h3><div class="adm-top"><span class="cnt2">서명 <b>${done.length}</b>명 / 전북 승인 회원 ${rows.length}명</span><span class="sp"></span><button class="btn mini ok" onclick="openSignSheet()">동의서 만들기 (PDF)</button></div>
    ${left.length ? `<p style="margin:6px 0 0;font-size:14px;color:var(--sub)">아직 서명하지 않은 선생님: ${left.map(r => esc(r.name)).join(", ")}</p>` : `<p style="margin:6px 0 0;font-size:14px;color:var(--sub)">모든 회원이 서명했어요.</p>`}
    <div class="sheetnote">회원이 회원 공간 맨 위의 "개인정보 동의서 서명" 칸에서 서명하면 여기에 모입니다. "동의서 만들기"를 누르면 서식 4 표에 서명이 들어간 모습을 미리 보고 PDF로 저장할 수 있어요.</div></div>`;
 }
