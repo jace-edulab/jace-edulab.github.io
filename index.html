@@ -517,7 +517,7 @@ body{background:#fff}
 .mz-pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
 .mz-pager span{font-size:14px;color:var(--sub);margin-right:6px}
 .mz-pager button{width:44px;height:44px;border-radius:6px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:800 16px Montserrat,sans-serif}
-.mz-pager button.on{background:var(--navy);color:#fff}
+.mz-pager{border-top:1px solid var(--line);padding-top:14px;flex-wrap:nowrap}.mz-pager span{margin-right:auto}.mz-pager b{font:700 16px Montserrat,sans-serif;color:var(--navy);margin-right:4px}.mz-pager b i{font-style:normal;color:var(--sub)}.mz-pager button{display:grid;place-items:center;padding:0}
 .mz-side,.mz-mside{background:none;border:0;border-radius:0;box-shadow:none;position:static;padding:0}
 .mz-side{flex:1 1 300px;min-width:0;border-left:1px solid var(--line);padding-left:28px}
 a.btn{text-decoration:none}
@@ -610,6 +610,18 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 #liveAlert .la-x{border:0;background:none;font-size:22px;color:var(--sub);width:44px;height:44px;cursor:pointer}
 @media (max-width:640px){#liveAlert{left:12px;right:12px;bottom:12px;max-width:none}}
 .notibar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--tint);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:14px}.notibar span{flex:1 1 280px}
+/* 화면 다듬기: 자료 카드 · 자료 창 · 회원 공간 */
+.mz-grid .cfoot{border-top:1px solid var(--line);align-items:center}.cfl{min-width:0;display:flex;flex-direction:column;gap:1px}
+.mz-grid .card.app .openbtn{position:static;flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:6px;font-size:14px;background:#C94A0A;box-shadow:none}.mz-grid .card.app .openbtn:hover{background:#A93D07}
+.overlay{background:rgba(12,20,40,.66)}
+.modal.wide{max-width:820px}.modal.wide h2{font-size:24px;font-weight:900;color:var(--navy)}
+.mtop{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}.mtop .mthumb{flex:1 1 380px;width:auto;margin:0;border-radius:6px;align-self:flex-start}.minfo{flex:1 1 260px;min-width:0;display:flex;flex-direction:column}.minfo .meta{margin:0 0 14px}
+.mgo{margin-top:auto;min-height:48px;display:grid;place-items:center;text-align:center;text-decoration:none;font-weight:700;font-size:15px}.mdesc{margin:16px 0;font-size:15.5px;line-height:1.75;color:#344054;white-space:pre-line}
+.notice{border:0;border-top:3px solid var(--navy);border-radius:0;padding:18px 0 30px;margin:0;background:none}.notice h3{font-size:25px;line-height:1.35;font-weight:900;color:var(--navy);letter-spacing:-.5px}.notice .nm{font-size:13.5px;margin:6px 0 14px}.notice .body{font-size:16px;line-height:1.85;max-width:720px}
+.notice .cmts{background:none;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin-top:24px}.notice .cmt{border-bottom:0;font-size:15px}.notice .cform input{min-height:44px;border-radius:6px;font-size:15px}.notice .cform .btn{min-height:44px;padding:0 18px;border-radius:6px;background:var(--navy);border-color:var(--navy);color:#fff;font-size:14px;font-weight:700}
+.mz-mside .mz-box:not(.sign){background:none;border:0;border-top:3px solid var(--navy);border-radius:0;padding:12px 0 4px}.mz-bar{background:var(--line)}
+@media (min-width:761px){.mz-box.sign:not(.done){display:flex;align-items:center;gap:16px;padding:6px 8px 6px 18px;margin-top:18px}.mz-box.sign:not(.done) p{flex:1;margin:0}.mz-box.sign:not(.done) .mz-lnk{width:auto;min-height:40px;padding:0 16px;border-radius:6px;background:#C94A0A;color:#fff;text-align:center}}
+@media (max-width:760px){.notice h3{font-size:21px}.notice .nh{flex-wrap:wrap}.notice .nh h3{flex:1 1 100%}}
 /* 휴대폰: 아래 단추 메뉴 */
 .pin{white-space:nowrap;flex:none}
 .tabbar,.hissue,.raillist,.mz-more,.fopen{display:none}
@@ -701,7 +713,7 @@ footer .pcnote{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><span id="busyTxt">처리 중…</span></div>
 <script>
-const APP_VERSION = "2.21.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
+const APP_VERSION = "2.22.0";   // 판 번호: server/Code.gs 의 APP_VERSION 과 늘 같게
 const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();   // ?demo : 지어낸 자료로 미리 눌러 보기
 
 /* ===== 설정 (config.js) ===== */
@@ -1130,7 +1142,7 @@ function featHTML(src) {
    <div class="raillist">${P.L.map(x => `<button type="button" class="railc" onclick='openItem(${JSON.stringify(x.id)})'>${thumbBox(x, "mz-rl")}<b class="rt1">${esc(x.t)}</b><span class="rd">${esc(x.d)}</span></button>`).join("")}</div>
    <div class="mz-feat">${thumbBox(it, "mz-fth")}<div class="mz-ftx"><p class="mz-new">NEW</p><h2>${esc(it.t)}${it.ver ? ` <span class="mz-ver">${esc(it.ver)}</span>` : ""}</h2><p class="mz-fd">${esc(it.d)}</p><p class="mz-by">${esc(it.by)} · ${esc(it.sc)}${it.a.length ? " · " + esc(it.a.join(", ")) : ""}</p>
     <div class="mz-acts">${canOpen ? `<a class="btn navy" href="${esc(L[0].url)}" target="_blank" rel="noopener">바로 열기</a>` : ""}<button class="btn" onclick='openItem(${J})'>자세히 보기</button></div></div></div>
-   ${P.L.length > 1 ? `<div class="mz-pager"><span>${P.cap} ${P.L.length}개</span>${P.L.map((x, i) => `<button class="${i === FEATI ? "on" : ""}" aria-pressed="${i === FEATI}" aria-label="${esc(x.t)}" onclick="FEATI=${i};render()">${i + 1}</button>`).join("")}</div>` : ""}</div>`;
+   ${P.L.length > 1 ? `<div class="mz-pager"><span>${P.cap}</span><b aria-live="polite">${FEATI + 1} <i>/ ${P.L.length}</i></b>${[["이전 도구", -1, "M15 5l-7 7 7 7"], ["다음 도구", 1, "M9 5l7 7-7 7"]].map(([l, d, path]) => `<button aria-label="${l}" onclick="FEATI=${(FEATI + d + P.L.length) % P.L.length};render()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`).join("")}</div>` : ""}</div>`;
 }
 async function loadUsedRec() { if (DEMO) { USR = JSON.parse(JSON.stringify(DEMO_USR).replace(/@PM/g, prevYM())); return; } if (!rtOK()) return; try { USR = (await rtRef("usedRec").get()).val() || {}; } catch (e) {} }
 function recPick(src) {
@@ -1163,7 +1175,7 @@ function benchHTML(src) {
 }
 function mzFilters() {
   const areas = []; CFG.areas.forEach(A => { areas.push(A.n); A.s.forEach(x => areas.push(x)); });
-  const sel = (id, lab, list, cur, key) => `<label class="mz-lab" for="${id}">${lab}</label><select id="${id}" onchange="f.${key}=this.value?[this.value]:[];render()"><option value="">${isPhone() ? "모든 " + lab : "모두"}</option>${list.map(x => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+  const sel = (id, lab, list, cur, key) => `<select id="${id}" aria-label="${lab}" onchange="f.${key}=this.value?[this.value]:[];render()"><option value="">모든 ${lab}</option>${list.map(x => `<option${cur === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   return `<div class="mz-fbar"><div class="mz-seg" role="group" aria-label="학교급"><button class="${f.g.length ? "" : "on"}" onclick="f.g=[];render()">전체</button>${CFG.grades.map(g => `<button class="${f.g.includes(g) ? "on" : ""}" onclick='f.g=f.g.includes(${JSON.stringify(g)})?[]:[${JSON.stringify(g)}];render()'>${esc(g)}</button>`).join("")}</div>
    ${sel("fa", "교과", areas, f.a[0], "a")}${sel("fty", "종류", CFG.types, f.ty[0], "ty")}
    <input class="search" id="q" placeholder="도구 이름, 내용, 선생님 이름으로 찾기" aria-label="도구 찾기" value="${esc(f.q)}">
@@ -1172,11 +1184,11 @@ function mzFilters() {
 function card(it) {
   const isNew = (new Date(TODAY) - new Date(it.dt)) / 864e5 < 7;
   const L = linksOf(it), canOpen = L.length && !(it.m && !isMember()), nU = usedSchools(it.id).length;
-  return `<div class="card app" onclick='openItem(${JSON.stringify(it.id)})'><div class="mz-cth">${thumbBox(it, "thumb")}${canOpen ? `<a class="openbtn" href="${esc(L[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${it.ty === "프로그램" ? "바로 열기" : "열기"}</a>` : ""}${isNew ? '<span class="mz-newb">NEW</span>' : ""}</div>
+  return `<div class="card app" onclick='openItem(${JSON.stringify(it.id)})'><div class="mz-cth">${thumbBox(it, "thumb")}${isNew ? '<span class="mz-newb">NEW</span>' : ""}</div>
    <div class="cbody"><div class="mz-ct"><h3>${esc(it.t)}</h3>${it.ver ? `<span class="mz-ver">${esc(it.ver)}</span>` : ""}</div>
    ${it.why ? `<p class="mz-why"><b>왜 만들었나</b> ${esc(it.why)}</p>` : `<p>${esc(it.d)}</p>`}
    <div class="tags">${it.g.map(g => `<span class="tag">${esc(g)}</span>`).join("")}${it.a.map(a => `<span class="tag">${esc(a)}</span>`).join("")}<span class="tag">${esc(it.ty)}</span>${it.m ? `<span class="tag lockt">${ic("lock", 11)} ${isMember() ? "회원만" : "회원만 · 잠김"}</span>` : ""}</div>
-   <div class="cfoot"><span class="cby">${esc(it.by)} · ${esc(it.sc)}</span>${nU ? `<span class="usedc">${nU}개 학교 사용</span>` : ""}</div></div></div>`;
+   <div class="cfoot"><div class="cfl"><span class="cby">${esc(it.by)} · ${esc(it.sc)}</span>${nU ? `<span class="usedc">${nU}개 학교 사용</span>` : ""}</div>${canOpen ? `<a class="openbtn" href="${esc(L[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${it.ty === "프로그램" ? "바로 열기" : "열기"}</a>` : ""}</div></div></div>`;
 }
 function listView(src) {
   let list = src.filter(match);
@@ -1234,7 +1246,7 @@ function labelTables() {
 }
 /* ===== 자료 상세 · 내려받기 ===== */
 const ov = $("#ov"), md = $("#modal");
-function openM(html) { md.innerHTML = `<button class="x" onclick="closeM()" aria-label="닫기">×</button>` + html; ov.classList.add("show"); }
+function openM(html) { md.classList.remove("wide"); md.innerHTML = `<button class="x" onclick="closeM()" aria-label="닫기">×</button>` + html; ov.classList.add("show"); }
 function closeM() { ov.classList.remove("show"); }
 ov.onclick = e => { if (e.target === ov) closeM(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeM(); });
@@ -1251,14 +1263,15 @@ function openItem(id) {
   const it = allItems().find(x => x.id === id); if (!it) return;
   if (ME) api("view", { id }).catch(() => {});
   const locked = it.m && !isMember();
-  const LK = linksOf(it);
+  const LK = linksOf(it), mainL = !locked && LK[0];
   const linkRow = l => `<div class="file"><span class="ext">LINK</span><div>${esc(linkLabel(it, l))}<small>${esc(l.url.replace(/^https?:\/\//, "").slice(0, 60))}</small></div><a class="btn primary" href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none">열기</a></div>`;
   openM(`<div class="ctop"><span class="type">${esc(it.ty)}</span>${it.m ? '<span class="memb">회원만 받기</span>' : ""}</div>
-   <h2 style="margin-top:8px">${esc(it.t)}</h2>${it.th ? `<div class="mthumb" style="background-image:url('${esc(it.th)}')"></div>` : ""}<p style="margin:0;color:#475467;white-space:pre-line">${esc(it.d)}</p>
-   <dl class="meta"><dt>학교급</dt><dd>${esc(it.g.join(", "))}</dd><dt>교과</dt><dd>${esc(it.a.join(", "))}</dd><dt>올린 선생님</dt><dd>${esc(it.by)} (${esc(it.sc)})</dd><dt>올린 날</dt><dd>${esc(it.dt)}</dd><dt>조회</dt><dd>${it.v}</dd></dl>
+   <h2 style="margin-top:8px">${esc(it.t)}</h2>
+   <div class="mtop">${it.th ? `<div class="mthumb" style="background-image:url('${esc(it.th)}')"></div>` : ""}<div class="minfo"><dl class="meta"><dt>학교급</dt><dd>${esc(it.g.join(", "))}</dd><dt>교과</dt><dd>${esc(it.a.join(", "))}</dd><dt>올린 선생님</dt><dd>${esc(it.by)} (${esc(it.sc)})</dd><dt>올린 날</dt><dd>${esc(it.dt)}</dd><dt>조회</dt><dd>${it.v}</dd></dl>${mainL ? `<a class="btn primary mgo" href="${esc(mainL.url)}" target="_blank" rel="noopener">${esc(mainL.label || "바로 열기")}</a>` : ""}</div></div>
+   <p class="mdesc">${esc(it.d)}</p>
    ${filesOf(it).map((fn, fi) => `<div class="file"><span class="ext">${esc(extOf(fn))}</span><div>${esc(fn)}<small>파일${filesOf(it).length > 1 ? ` ${fi + 1} / ${filesOf(it).length}` : ""}</small></div>
    ${locked ? `<button class="btn" onclick="closeM();openJoin()">회원만 내려받기</button>` : `<button class="btn primary" onclick='getFile(${JSON.stringify(it.id)},${fi})'>내려받기</button>`}</div>`).join("")}
-   ${locked ? (!it.hasFile ? `<div class="file"><span class="ext">LINK</span><div>${esc(it.t)}<small>링크</small></div><button class="btn" onclick="closeM();openJoin()">회원만 열기</button></div>` : "") : LK.map(linkRow).join("")}
+   ${locked ? (!it.hasFile ? `<div class="file"><span class="ext">LINK</span><div>${esc(it.t)}<small>링크</small></div><button class="btn" onclick="closeM();openJoin()">회원만 열기</button></div>` : "") : LK.slice(1).map(linkRow).join("")}
    ${locked ? `<div class="box2" style="margin-top:10px">이 자료는 <b>JACE 회원이 되면 열 수 있어요.</b></div>` : ""}
    ${it.src ? `<p style="font-size:13px;margin:10px 0 0"><b>참고한 자료</b> ${esc(it.src)}</p>` : ""}
    <div class="usedbox" id="usedBox"></div>
@@ -1267,6 +1280,7 @@ function openItem(id) {
    <div class="share"><div class="qrbox" id="qrBox" aria-label="이 자료로 바로 가는 QR 코드"></div><div class="sinfo"><b>이 자료 나누기</b><span>QR을 찍거나 링크를 누르면 이 자료가 바로 열려요. 연수 자료나 단톡방에 붙여 쓰세요.</span>
     <div class="sbtns"><button class="btn mini" onclick='copyText(itemLink(${JSON.stringify(it.id)}),"링크를 복사했습니다")'>링크 복사</button><button class="btn mini" onclick='qrCopy(${JSON.stringify(it.id)})'>QR 이미지 복사</button><button class="btn mini" onclick='qrSave(${JSON.stringify(it.id)})'>QR 내려받기</button></div></div></div>
    <div class="cite"><div><b>출처 표기</b><span id="citeTxt">${esc(citeOf(it))}</span></div><button class="btn mini" onclick="copyText($('#citeTxt').textContent,'출처를 복사했습니다')">출처 복사</button></div>`);
+  md.classList.add("wide");
   setTimeout(() => { qrDraw(it.id); usedFill(it.id); }, 0);
 }
 /* ===== 자료마다 바로 가는 링크와 QR ===== */
