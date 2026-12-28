@@ -138,6 +138,7 @@ async def guest(b, width):
         await pg.locator(".tabbar a[data-t=public]").click(); await pg.wait_for_timeout(150)
         check(f"{tag} 아래 단추: 위쪽 메뉴 숨고 단추 5개, 지금 화면 표시", await pg.locator("nav").first.is_hidden() and await pg.locator(".tabbar a").count() == 5 and await pg.locator(".tabbar a[aria-current=page]").get_attribute("data-t") == "public" and await pg.evaluate("view") == "public")
         check(f"{tag} 자료실: 이달 도구 옆으로 넘기기", await pg.locator(".raillist .railc").count() >= 1 and await pg.locator(".raillist").is_visible())
+        check(f"{tag} 자료실 목록: 바로 열기 숨김", await pg.locator(".card.app .openbtn:visible").count() == 0)
         check(f"{tag} 자료실: 찾기 칸은 돋보기를 눌러야 나옴", await pg.locator("#q").is_hidden())
         await pg.locator(".fopen").click(); await pg.wait_for_timeout(120)
         check(f"{tag} 글 쓰는 동안 아래 단추 숨김", await pg.locator("#q").is_visible() and await pg.locator(".tabbar").is_hidden())
